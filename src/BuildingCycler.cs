@@ -9,125 +9,169 @@ using UnityEngine;                 // For Unity related functionality (Object, V
 
 namespace PeterHan.CycleItemsSelection {
     /// <summary>
-    /// Building Cycle Manager - Responsible for managing cyclic selection of buildings of the same type
+    /// Item Cycle Manager - Responsible for managing cyclic selection of items of the same type
     /// Uses static class to indicate this is a utility class that doesn't need instantiation
+    /// Supports all selectable objects including buildings, duplicants, creatures, etc.
     /// </summary>
     public static class ItemCycler {
-        // Static member variable: stores the list of buildings of the same type currently
-        private static List<KSelectable> currentBuildingList = new List<KSelectable>();
+        // Static member variable: stores the list of items of the same type currently
+        private static List<KSelectable> currentItemList = new List<KSelectable>();
         
-        // Static member variable: index position of the currently selected building in the list
+        // Static member variable: index position of the currently selected item in the list
         private static int currentIndex = -1;
         
-        // Static member variable: identifier of the current building type
-        private static string currentBuildingType = "";
+        // Static member variable: identifier of the current item type
+        private static string currentItemType = "";
 
         /// <summary>
-        /// Refresh the building list
-        /// When the player selects a new building, search for all buildings of the same type on the map and create a list
+        /// Refresh the item list
+        /// When the player selects a new item, search for all items of the same type on the map and create a list
         /// </summary>
-        /// <param name="selectedBuilding">The building currently selected by the player</param>
-        public static void RefreshBuildingList(KSelectable selectedBuilding) {
+        /// <param name="selectedItem">The item currently selected by the player</param>
+        public static void RefreshItemList(KSelectable selectedItem) {
             // Defensive programming: check if input parameters are valid
-            if (selectedBuilding?.GetComponent<Building>() == null) return;
+            if (selectedItem == null) return;
 
-            // Get the building component and its type identifier
-            var building = selectedBuilding.GetComponent<Building>();
-            var prefabTag = building.Def.PrefabID;  // PrefabID is the unique type identifier for buildings
+            // Get the item's type identifier
+            // For different object types, we need different approaches to get the type identifier
+            string itemTypeId = GetItemTypeIdentifier(selectedItem);
+            if (string.IsNullOrEmpty(itemTypeId)) return;
             
-            // Update current building type and clear the old list
-            currentBuildingType = prefabTag;
-            currentBuildingList.Clear();
+            // Update current item type and clear the old list
+            currentItemType = itemTypeId;
+            currentItemList.Clear();
 
-            // Search for all building objects in the scene
-            var allBuildings = Object.FindObjectsOfType<Building>();
+            // Search for all selectable objects in the scene
+            var allSelectables = Object.FindObjectsOfType<KSelectable>();
             
-            // Iterate through all buildings to find buildings of the same type that are selectable
-            foreach (var b in allBuildings) {
-                // Check if building type matches and has a selectable component
-                if (b.Def.PrefabID == prefabTag && b.GetComponent<KSelectable>() != null) {
-                    // Add qualifying buildings to the list
-                    currentBuildingList.Add(b.GetComponent<KSelectable>());
+            // Iterate through all selectable objects to find items of the same type
+            foreach (var selectable in allSelectables) {
+                // Check if item type matches and is valid
+                if (GetItemTypeIdentifier(selectable) == itemTypeId) {
+                    // Add qualifying items to the list
+                    currentItemList.Add(selectable);
                 }
             }
 
             // Use LINQ for filtering and sorting
-            currentBuildingList = currentBuildingList
-                .Where(b => b != null && b.gameObject.activeInHierarchy)  // Filter out null values and inactive objects
-                .OrderBy(b => b.transform.position, new PositionComparer())  // Sort by position
+            currentItemList = currentItemList
+                .Where(item => item != null && item.gameObject.activeInHierarchy)  // Filter out null values and inactive objects
+                .OrderBy(item => item.transform.position, new PositionComparer())  // Sort by position
                 .ToList();  // Convert back to List type
 
-            // Find the position of the currently selected building in the new list
-            currentIndex = currentBuildingList.IndexOf(selectedBuilding);
+            // Find the position of the currently selected item in the new list
+            currentIndex = currentItemList.IndexOf(selectedItem);
             
-            // Output debug message showing the number of buildings found
-            Debug.Log($"[CycleItemsSelection] Found {currentBuildingList.Count} buildings of type {prefabTag}");
+            // Output debug message showing the number of items found
+            Debug.Log($"[CycleItemsSelection] Found {currentItemList.Count} items of type {itemTypeId}");
         }
 
         /// <summary>
-        /// 切換到下一個建築物
-        /// 按照列表順序選擇下一個相同類型的建築物
+        /// Get the type identifier for any selectable object
+        /// Different object types use different methods to determine their type
+        /// </summary>
+        /// <param name="selectable">The selectable object to identify</param>
+        /// <returns>A string identifier for the object type, or null if cannot be determined</returns>
+        private static string GetItemTypeIdentifier(KSelectable selectable) {
+            if (selectable == null) return null;
+
+            // Try building first (most common case)
+            var building = selectable.GetComponent<Building>();
+            if (building != null) {
+                return "building:" + building.Def.PrefabID;
+            }
+
+            // Try duplicant/minion
+            var minion = selectable.GetComponent<MinionIdentity>();
+            if (minion != null) {
+                return "duplicant";
+            }
+
+            // Try creature/animal
+            var creature = selectable.GetComponent<CreatureBrain>();
+            if (creature != null) {
+                // Get the species from the creature's prefab
+                var prefabId = selectable.GetComponent<KPrefabID>();
+                if (prefabId != null) {
+                    return "creature:" + prefabId.PrefabTag.ToString();
+                }
+                return "creature:unknown";
+            }
+
+            // Try general prefab ID (for other objects like plants, items, etc.)
+            var prefab = selectable.GetComponent<KPrefabID>();
+            if (prefab != null) {
+                return "prefab:" + prefab.PrefabTag.ToString();
+            }
+
+            // If all else fails, use the GameObject name as identifier
+            return "gameobject:" + selectable.gameObject.name.Replace("(Clone)", "").Trim();
+        }
+
+        /// <summary>
+        /// Switch to the next item
+        /// Select the next item of the same type according to list order
         /// </summary>
         public static void CycleNext() {
-            // 檢查是否有足夠的建築物可供循環（至少需要 2 個）
-            if (currentBuildingList.Count <= 1) {
-                Debug.Log("[CycleItemsSelection] Not enough buildings to cycle");
+            // Check if there are enough items for cycling (at least 2 required)
+            if (currentItemList.Count <= 1) {
+                Debug.Log("[CycleItemsSelection] Not enough items to cycle");
                 return;
             }
             
-            // 計算下一個索引位置，使用模運算實現循環效果
-            // 例如：如果當前是最後一個（index = 4, count = 5），下一個會是第一個（index = 0）
-            currentIndex = (currentIndex + 1) % currentBuildingList.Count;
+            // Calculate the next index position, using modulo operation for cycling effect
+            // For example: if current is the last one (index = 4, count = 5), next will be the first one (index = 0)
+            currentIndex = (currentIndex + 1) % currentItemList.Count;
             
-            // Select the calculated building
-            SelectBuilding(currentBuildingList[currentIndex]);
+            // Select the calculated item
+            SelectItem(currentItemList[currentIndex]);
         }
 
         /// <summary>
-        /// Switch to the previous building
-        /// Select the previous building of the same type according to list order
+        /// Switch to the previous item
+        /// Select the previous item of the same type according to list order
         /// </summary>
         public static void CyclePrevious() {
-            // Check if there are enough buildings for cycling
-            if (currentBuildingList.Count <= 1) {
-                Debug.Log("[CycleItemsSelection] Not enough buildings to cycle");
+            // Check if there are enough items for cycling
+            if (currentItemList.Count <= 1) {
+                Debug.Log("[CycleItemsSelection] Not enough items to cycle");
                 return;
             }
             
             // Calculate the previous index position, handling negative index cases
             // For example: if current is the first one (index = 0), previous will be the last one
             // Formula: (current index - 1 + total count) % total count
-            currentIndex = (currentIndex - 1 + currentBuildingList.Count) % currentBuildingList.Count;
+            currentIndex = (currentIndex - 1 + currentItemList.Count) % currentItemList.Count;
             
-            // Select the calculated building
-            SelectBuilding(currentBuildingList[currentIndex]);
+            // Select the calculated item
+            SelectItem(currentItemList[currentIndex]);
         }
 
         /// <summary>
-        /// Private method: Select the specified building
+        /// Private method: Select the specified item
         /// Responsible for the actual selection operation, including visual effects and sound
         /// </summary>
-        /// <param name="building">The building to select</param>
-        private static void SelectBuilding(KSelectable building) {
-            // Check if the building is valid and in active state
-            if (building == null || !building.gameObject.activeInHierarchy) {
-                // If the building is invalid, refresh the list
+        /// <param name="item">The item to select</param>
+        private static void SelectItem(KSelectable item) {
+            // Check if the item is valid and in active state
+            if (item == null || !item.gameObject.activeInHierarchy) {
+                // If the item is invalid, refresh the list
                 RefreshCurrentList();
                 return;
             }
 
-            // Output debug message showing the position of the building being selected
-            Debug.Log($"[CycleItemsSelection] Selecting building at {building.transform.position}");
+            // Output debug message showing the position of the item being selected
+            Debug.Log($"[CycleItemsSelection] Selecting item at {item.transform.position}");
             
-            // Use the game's selection tool to select the building
+            // Use the game's selection tool to select the item
             // false parameter means don't skip selection sound effects
-            SelectTool.Instance.Select(building, false);
+            SelectTool.Instance.Select(item, false);
             
-            // Move camera to the selected building position
+            // Move camera to the selected item position
             var cameraController = CameraController.Instance;
             if (cameraController != null) {
-                // Get the world coordinates of the building
-                var worldPos = building.transform.GetPosition();
+                // Get the world coordinates of the item
+                var worldPos = item.transform.GetPosition();
                 // Set camera target position, 8f is zoom level, true means smooth movement
                 cameraController.SetTargetPos(worldPos, 8f, true);
             }
@@ -146,14 +190,14 @@ namespace PeterHan.CycleItemsSelection {
 
         /// <summary>
         /// Private method: Refresh the current list
-        /// Used when building status may have changed
+        /// Used when item status may have changed
         /// </summary>
         private static void RefreshCurrentList() {
             // Get the currently selected object
             var selected = SelectTool.Instance?.selected;
-            // If the selected object is a building, refresh the list
-            if (selected?.GetComponent<Building>() != null) {
-                RefreshBuildingList(selected);
+            // If the selected object is valid, refresh the list
+            if (selected != null) {
+                RefreshItemList(selected);
             }
         }
 

@@ -6,7 +6,7 @@
 
 ## 功能描述
 
-這個外掛允許玩家使用方括號按鍵 `[` 和 `]` 來快速循環選擇當前地圖上相同類型的物品。
+這個外掛允許玩家使用方括號按鍵 `[` 和 `]` 來快速循環選擇當前地圖上相同類型的所有可選擇物件，包括建築物、複製人、動物、植物等。
 
 ### 主要功能
 - **`[` 鍵**：選擇上一個相同類型的物品
@@ -26,23 +26,23 @@
 
 2. **建築物檢索系統**
    ```csharp
-   // 核心邏輯：獲取相同類型物品列表
-   public static void RefreshBuildingList(KSelectable selectedBuilding)
+   // 核心邏輯：獲取相同類型物件列表
+   public static void RefreshItemList(KSelectable selectedItem)
    {
-       // 1. 獲取當前物品的 PrefabID
-       // 2. 搜尋場景中所有相同 PrefabID 的物品
+       // 1. 獲取當前物件的類型識別碼（支援建築物、複製人、動物等）
+       // 2. 搜尋場景中所有相同類型的物件
        // 3. 按位置排序（從上到下，從左到右）
-       // 4. 更新內部物品列表
+       // 4. 更新內部物件列表
    }
    ```
 
 3. **選擇切換系統**
    ```csharp
-   // 切換到下一個/上一個物品
-   private static void SelectBuilding(KSelectable building)
+   // 切換到下一個/上一個物件
+   private static void SelectItem(KSelectable item)
    {
-       // 1. 驗證物品有效性
-       // 2. 使用 SelectTool.Instance.Select 選擇物品
+       // 1. 驗證物件有效性
+       // 2. 使用 SelectTool.Instance.Select 選擇物件
        // 3. 移動攝影機到目標位置
        // 4. 播放選擇音效（如果可用）
    }
@@ -80,7 +80,7 @@ public sealed class CycleItemsPatches : KMod.UserMod2
         static void Postfix(KSelectable new_selected, bool skipSound = false)
         {
             if (new_selected?.GetComponent<Building>() != null)
-                ItemCycler.RefreshBuildingList(new_selected);
+                ItemCycler.RefreshItemList(new_selected);
         }
     }
 }
@@ -125,9 +125,16 @@ public static class ItemCycler
 ```
 
 ### 排序算法
-物品按以下規則排序：
-1. **Y 座標**（從上到下）：高度較高的物品排在前面
-2. **X 座標**（從左到右）：Y 座標相同時，位置較左的物品排在前面
+物件按以下規則排序：
+1. **Y 座標**（從上到下）：高度較高的物件排在前面
+2. **X 座標**（從左到右）：Y 座標相同時，位置較左的物件排在前面
+
+### 支援的物件類型
+- **建築物**：電線、管線、機器、裝飾等
+- **複製人**：所有複製人都會被視為同一類型
+- **動物**：按物種分類（如哈奇、小鼠等）
+- **植物**：按植物種類分類
+- **其他物件**：所有具有 KSelectable 組件的物件
 
 ## 相容性
 
@@ -153,7 +160,7 @@ public static class ItemCycler
 1. **安裝外掛**：將 `CycleItemsSelection.dll` 放置到 Local mods 資料夾
 2. **啟動遊戲**：在 Mod 選單中啟用 "Cycle Items Selection"
 3. **使用功能**：
-   - 選擇任意物品（如電線、管線、機器等）
+   - 選擇任意可選擇物件（如建築物、複製人、動物、植物等）
    - 按 `[` 鍵選擇上一個相同物品
    - 按 `]` 鍵選擇下一個相同物品
    - 觀察攝影機自動移動到新選中的物品

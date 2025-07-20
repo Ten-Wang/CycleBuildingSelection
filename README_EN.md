@@ -6,14 +6,15 @@
 
 ## Description
 
-This plugin allows players to use bracket keys `[` and `]` to quickly cycle through items of the same type on the current map.
+This plugin allows players to use bracket keys `[` and `]` to quickly cycle through all selectable objects of the same type on the current map, including buildings, duplicants, creatures, plants, and more.
 
 ### Main Features
-- **`[` Key**: Select the previous item of the same type
-- **`]` Key**: Select the next item of the same type
-- **Smart Sorting**: Items are sorted by screen position from left to right, top to bottom
-- **Circular Cycling**: When reaching the last item, cycles back to the first
-- **Visual Feedback**: Automatically moves the camera to the newly selected item position
+- **`[` Key**: Select the previous object of the same type
+- **`]` Key**: Select the next object of the same type
+- **Smart Sorting**: Objects are sorted by screen position from left to right, top to bottom
+- **Circular Cycling**: When reaching the last object, cycles back to the first
+- **Visual Feedback**: Automatically moves the camera to the newly selected object position
+- **Universal Support**: Supports buildings, duplicants, creatures, plants, and all selectable objects
 - **Debug Support**: Includes detailed log output for troubleshooting
 
 ## Technical Implementation
@@ -125,9 +126,16 @@ public static class ItemCycler
 ```
 
 ### Sorting Algorithm
-Items are sorted according to the following rules:
-1. **Y Coordinate** (top to bottom): Items with higher Y coordinates are placed first
-2. **X Coordinate** (left to right): When Y coordinates are the same, items with smaller X coordinates are placed first
+Objects are sorted according to the following rules:
+1. **Y Coordinate** (top to bottom): Objects with higher Y coordinates are placed first
+2. **X Coordinate** (left to right): When Y coordinates are the same, objects with smaller X coordinates are placed first
+
+### Supported Object Types
+- **Buildings**: Wires, pipes, machines, decorations, etc.
+- **Duplicants**: All duplicants are treated as the same type
+- **Creatures**: Classified by species (e.g., Hatch, Pacu, etc.)
+- **Plants**: Classified by plant species
+- **Other Objects**: Any object with a KSelectable component
 
 ## Compatibility
 
@@ -153,10 +161,10 @@ Items are sorted according to the following rules:
 1. **Install Plugin**: Place `CycleItemsSelection.dll` in the Local mods folder
 2. **Start Game**: Enable "Cycle Items Selection" in the Mod menu
 3. **Use Features**:
-   - Select any item (such as wires, pipes, machines, etc.)
-   - Press `[` key to select the previous item of the same type
-   - Press `]` key to select the next item of the same type
-   - Watch the camera automatically move to the newly selected item
+   - Select any selectable object (buildings, duplicants, creatures, plants, etc.)
+   - Press `[` key to select the previous object of the same type
+   - Press `]` key to select the next object of the same type
+   - Watch the camera automatically move to the newly selected object
 
 ## Development Status
 
@@ -202,9 +210,9 @@ CycleItemsSelection/
 
 The plugin includes detailed debug logs that can be viewed in the game log:
 - `[CycleItemsSelection] Mod loaded successfully!` - Plugin loaded successfully
-- `[CycleItemsSelection] Found X buildings of type Y` - Number of items found
-- `[CycleItemsSelection] Selecting building at (x,y,z)` - Selected item position
-- `[CycleItemsSelection] Not enough buildings to cycle` - Insufficient items
+- `[CycleItemsSelection] Found X buildings of type Y` - Number of objects found
+- `[CycleItemsSelection] Selecting building at (x,y,z)` - Selected object position
+- `[CycleItemsSelection] Not enough buildings to cycle` - Insufficient objects
 
 ## 📖 Related Documentation
 

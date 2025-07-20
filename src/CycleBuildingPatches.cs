@@ -26,7 +26,7 @@ namespace PeterHan.CycleItemsSelection {
         }
 
         /// <summary>
-        /// Patch class: Listen for player building selection events
+        /// Patch class: Listen for player object selection events
         /// The [HarmonyPatch] attribute tells Harmony which class and method to patch
         /// Here we patch the "Select" method of the SelectTool class
         /// </summary>
@@ -39,10 +39,10 @@ namespace PeterHan.CycleItemsSelection {
             /// <param name="new_selected">The newly selected object</param>
             /// <param name="skipSound">Whether to skip sound effects (parameter from original method)</param>
             static void Postfix(KSelectable new_selected, bool skipSound = false) {
-                // Check if the selected object exists and is a building
-                if (new_selected != null && new_selected.GetComponent<Building>() != null) {
-                    // If it's a building, update the building cycle list
-                    ItemCycler.RefreshBuildingList(new_selected);
+                // Check if the selected object exists and can be selected
+                if (new_selected != null) {
+                    // Update the item cycle list for any selectable object
+                    ItemCycler.RefreshItemList(new_selected);
                 }
             }
         }
@@ -60,12 +60,12 @@ namespace PeterHan.CycleItemsSelection {
             static void Postfix() {
                 // Detect if left bracket [ key was pressed this frame
                 if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket)) {
-                    // If [ is pressed, switch to the previous building of the same type
+                    // If [ is pressed, switch to the previous item of the same type
                     ItemCycler.CyclePrevious();
                 }
                 // Detect if right bracket ] key was pressed this frame
                 else if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket)) {
-                    // If ] is pressed, switch to the next building of the same type
+                    // If ] is pressed, switch to the next item of the same type
                     ItemCycler.CycleNext();
                 }
             }

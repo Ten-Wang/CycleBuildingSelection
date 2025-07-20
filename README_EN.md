@@ -1,0 +1,232 @@
+# Cycle Items Selection
+
+**Oxygen Not Included Items Cycle Selection Plugin**
+
+*[中文](README.md) | English*
+
+## Description
+
+This plugin allows players to use bracket keys `[` and `]` to quickly cycle through items of the same type on the current map.
+
+### Main Features
+- **`[` Key**: Select the previous item of the same type
+- **`]` Key**: Select the next item of the same type
+- **Smart Sorting**: Items are sorted by screen position from left to right, top to bottom
+- **Circular Cycling**: When reaching the last item, cycles back to the first
+- **Visual Feedback**: Automatically moves the camera to the newly selected item position
+- **Debug Support**: Includes detailed log output for troubleshooting
+
+## Technical Implementation
+
+### Core Architecture
+1. **Key Listening System**
+   - Uses Unity Input system to directly listen for key presses
+   - Detects `[` and `]` key events in Game.Update
+   - No additional key binding framework required
+
+2. **Building Retrieval System**
+   ```csharp
+   // Core logic: Get list of items of the same type
+   public static void RefreshBuildingList(KSelectable selectedBuilding)
+   {
+       // 1. Get the current item's PrefabID
+       // 2. Search scene for all items with the same PrefabID
+       // 3. Sort by position (top to bottom, left to right)
+       // 4. Update internal item list
+   }
+   ```
+
+3. **Selection Switching System**
+   ```csharp
+   // Switch to next/previous item
+   private static void SelectBuilding(KSelectable building)
+   {
+       // 1. Validate item validity
+       // 2. Use SelectTool.Instance.Select to select item
+       // 3. Move camera to target position
+       // 4. Play selection sound effect (if available)
+   }
+   ```
+
+### Implementation Details
+
+#### 1. Main Patch Class (CycleItemsPatches.cs)
+```csharp
+public sealed class CycleItemsPatches : KMod.UserMod2
+{
+    public override void OnLoad(Harmony harmony)
+    {
+        base.OnLoad(harmony);
+        Debug.Log("[CycleItemsSelection] Mod loaded successfully!");
+    }
+
+    // Listen for key input in game update loop
+    [HarmonyPatch(typeof(Game), "Update")]
+    public static class Game_Update_Patch
+    {
+        static void Postfix()
+        {
+            if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket))
+                ItemCycler.CyclePrevious();
+            else if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket))
+                ItemCycler.CycleNext();
+        }
+    }
+
+    // Update list when new building is selected
+    [HarmonyPatch(typeof(SelectTool), "Select")]
+    public static class SelectTool_Select_Patch
+    {
+        static void Postfix(KSelectable new_selected, bool skipSound = false)
+        {
+            if (new_selected?.GetComponent<Building>() != null)
+                ItemCycler.RefreshBuildingList(new_selected);
+        }
+    }
+}
+```
+
+#### 2. Item Cycle Manager (ItemCycler.cs)
+```csharp
+public static class ItemCycler
+{
+    private static List<KSelectable> currentBuildingList = new List<KSelectable>();
+    private static int currentIndex = -1;
+    private static string currentBuildingType = "";
+
+    // Refresh and sort building list
+    public static void RefreshBuildingList(KSelectable selectedBuilding)
+    {
+        // Search for all items of the same type
+        var building = selectedBuilding.GetComponent<Building>();
+        var prefabTag = building.Def.PrefabID;
+        var allBuildings = Object.FindObjectsOfType<Building>();
+        
+        // Filter and sort
+        currentBuildingList = allBuildings
+            .Where(b => b.Def.PrefabID == prefabTag && 
+                       b.GetComponent<KSelectable>() != null &&
+                       b.gameObject.activeInHierarchy)
+            .Select(b => b.GetComponent<KSelectable>())
+            .OrderBy(b => b.transform.position, new PositionComparer())
+            .ToList();
+    }
+
+    // Position comparer: top to bottom first, then left to right
+    private class PositionComparer : IComparer<Vector3>
+    {
+        public int Compare(Vector3 a, Vector3 b)
+        {
+            int yCompare = b.y.CompareTo(a.y); // Top to bottom
+            return yCompare != 0 ? yCompare : a.x.CompareTo(b.x); // Left to right
+        }
+    }
+}
+```
+
+### Sorting Algorithm
+Items are sorted according to the following rules:
+1. **Y Coordinate** (top to bottom): Items with higher Y coordinates are placed first
+2. **X Coordinate** (left to right): When Y coordinates are the same, items with smaller X coordinates are placed first
+
+## Compatibility
+
+### Supported Versions
+- **Game Version**: U55-663500+
+- **Platform Support**: Steam, Epic Games Store
+- **DLC Compatibility**: ✅ Vanilla, ✅ Spaced Out! DLC
+- **Configuration Status**: DLC compatibility settings have been fixed, supports all versions
+
+### Dependencies
+- **.NET Framework 4.7.1**: Runtime version required by the game
+- **Harmony**: Used for game logic injection
+- **Unity Engine**: Uses Unity's Input system
+
+### Technical Features
+- **Lightweight Design**: No dependency on third-party frameworks like PLib
+- **Direct Integration**: Uses Unity's native Input system
+- **High Compatibility**: Compatible with most plugins
+- **Detailed Comments**: Code includes complete English comments for easy understanding and maintenance
+
+## Usage
+
+1. **Install Plugin**: Place `CycleItemsSelection.dll` in the Local mods folder
+2. **Start Game**: Enable "Cycle Items Selection" in the Mod menu
+3. **Use Features**:
+   - Select any item (such as wires, pipes, machines, etc.)
+   - Press `[` key to select the previous item of the same type
+   - Press `]` key to select the next item of the same type
+   - Watch the camera automatically move to the newly selected item
+
+## Development Status
+
+### ✅ Completed Features
+- [x] Project architecture design
+- [x] Key listening implementation
+- [x] Building retrieval system
+- [x] Basic cycling functionality
+- [x] Camera following
+- [x] Sorting algorithm
+- [x] Compilation verification
+
+## Reference Resources
+
+This plugin development referenced the following excellent open source projects:
+
+- **[KleiWork](https://github.com/DolphinWing/KleiWork)** - Reference for Klei game related Mod development
+- **[ONIMods](https://github.com/peterhaneve/ONIMods)** - Best practice examples for Oxygen Not Included Mod development
+
+## File Structure
+
+```
+CycleItemsSelection/
+├── README.md                      # Project documentation (Chinese)
+├── README_EN.md                   # Project documentation (English)
+├── DEVELOPMENT.md                 # Development and maintenance guide
+├── INSTALLATION.md                # Installation and verification guide
+├── CHANGELOG.md                   # Version change log
+├── CycleItemsSelection.csproj     # Project file
+├── Directory.Build.props          # Build properties
+├── Directory.Build.targets        # Build targets
+├── Preview.png                    # Plugin preview image
+├── src/
+│   ├── CycleItemsPatches.cs       # Main Harmony patches
+│   ├── ItemCycler.cs              # Item cycle manager
+│   └── CycleItemsStrings.cs       # String resources
+└── bin/Debug/net471/
+    ├── CycleItemsSelection.dll    # Compiled plugin file
+    └── mod_info.yaml              # Game compatibility configuration
+```
+
+## Debug Information
+
+The plugin includes detailed debug logs that can be viewed in the game log:
+- `[CycleItemsSelection] Mod loaded successfully!` - Plugin loaded successfully
+- `[CycleItemsSelection] Found X buildings of type Y` - Number of items found
+- `[CycleItemsSelection] Selecting building at (x,y,z)` - Selected item position
+- `[CycleItemsSelection] Not enough buildings to cycle` - Insufficient items
+
+## 📖 Related Documentation
+
+- **[DEVELOPMENT.md](./DEVELOPMENT.md)** - Development and maintenance guide, including complete development process and troubleshooting
+- **[INSTALLATION.md](./INSTALLATION.md)** - Installation guide and frequently asked questions
+- **[CHANGELOG.md](./CHANGELOG.md)** - Version change log
+
+## 🔧 Developer Information
+
+If you want to modify or maintain this plugin, please refer to **[DEVELOPMENT.md](./DEVELOPMENT.md)**, which includes:
+- Complete development environment setup
+- DLC compatibility configuration guide
+- Build system explanation
+- Common troubleshooting solutions
+- Code structure analysis
+
+## License
+
+MIT License - Allows free use, modification, and distribution
+
+## Contributing
+
+Welcome to submit Issues and Pull Requests to improve this plugin!
+
+For development-related questions, please refer to the guidelines in [DEVELOPMENT.md](./DEVELOPMENT.md).

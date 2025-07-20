@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <Product>CycleBuildingSelection</Product>
+    <Authors>CycleBuildingSelection Team</Authors>
+    <Copyright>Copyright ©CycleBuildingSelection Team 2024</Copyright>
+    <TargetFrameworks>net471</TargetFrameworks>
+    <RequiredDLCs></RequiredDLCs>
+    <ForbiddenDLCs></ForbiddenDLCs>
+    <SupportedContent>VANILLA_ID, EXPANSION1_ID</SupportedContent>
+    <LastWorkingBuild>672191</LastWorkingBuild>
+    <DistributeMod>true</DistributeMod>
+    <ArchivedVersionPath></ArchivedVersionPath>
+    <UsePublicized>false</UsePublicized>
+    <DefineConstants>MERGEDOWN</DefineConstants>
+    <APIVersion>2</APIVersion>
+    <UsesPLib>false</UsesPLib>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="..\ONIMods\Lib\Assembly-CSharp.dll" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="..\ONIMods\Lib\Assembly-CSharp-firstpass.dll" />
+    <Reference Include="0Harmony" HintPath="..\ONIMods\Lib\0Harmony.dll" />
+    <Reference Include="FMODUnity" HintPath="..\ONIMods\Lib\FMODUnity.dll" />
+    <Reference Include="UnityEngine" HintPath="..\ONIMods\Lib\UnityEngine.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="..\ONIMods\Lib\UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="..\ONIMods\Lib\UnityEngine.InputLegacyModule.dll" />
+    <Reference Include="UnityEngine.UI" HintPath="..\ONIMods\Lib\UnityEngine.UI.dll" />
+    <Reference Include="UnityEngine.UIModule" HintPath="..\ONIMods\Lib\UnityEngine.UIModule.dll" />
+  </ItemGroup>
+</Project>

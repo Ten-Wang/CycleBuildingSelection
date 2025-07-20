@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- Write mod_info.yaml to output directory for ONI compatibility -->
+  <Target Name="WriteModInfoFile" AfterTargets="Build">
+    <PropertyGroup>
+      <ModInfoFile>$(OutputPath)\mod_info.yaml</ModInfoFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <ModInfoFileContent Include="minimumSupportedBuild: $(LastWorkingBuild)"/>
+      <ModInfoFileContent Include="APIVersion: $(APIVersion)"/>
+      <ModInfoFileContent Include="version: &quot;$(FileVersion)&quot;"/>
+    </ItemGroup>
+    <WriteLinesToFile File="$(ModInfoFile)" Overwrite="true" Lines="@(ModInfoFileContent)"/>
+  </Target>
+  
+  <Target Name="WriteModDescriptionFile" BeforeTargets="PreBuildEvent">
+    <PropertyGroup>
+      <ModDescriptionFile>$(IntermediateOutputPath)\mod.yaml</ModDescriptionFile>
+      <ModDescriptionFileContent>
+title: "$(AssemblyTitle)"
+description: "$(Description)"
+staticID: PeterHan.$(AssemblyName)
+      </ModDescriptionFileContent>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ModDescriptionFile)" Overwrite="true" Lines="$(ModDescriptionFileContent)"/>
+  </Target>
+</Project>

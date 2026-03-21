@@ -213,11 +213,32 @@ public static void ExampleMethod(Type parameter) {
 ## 🔄 版本更新流程
 
 1. **更新程式碼** - 修改 `.cs` 檔案
-2. **更新版本號** - 修改 `<FileVersion>` 和 `<AssemblyVersion>`
+2. **更新版本號** - 修改 `CycleItemsSelection.csproj` 的 `<FileVersion>` 和 `<AssemblyVersion>`
 3. **更新建置編號** - 必要時更新 `<LastWorkingBuild>`
-4. **建置測試** - 執行完整建置流程
-5. **遊戲測試** - 在實際遊戲中驗證功能
-6. **文檔更新** - 更新 README.md 和 CHANGELOG.md
+4. **建置** - 執行 `dotnet build`，`mod_info.yaml` 會自動更新版本號
+5. **遊戲測試** - 複製 `bin/Debug/net471/` 下的檔案到 Local Mods 資料夾驗證
+6. **文檔更新** - 更新 CHANGELOG.md（和 README.md 如有必要）
+7. **上傳 Steam** - 見下方流程
+
+## 🚀 Steam Workshop 上傳流程
+
+### 工具
+- **WorkshopUploader.exe**：位於遊戲安裝目錄
+  ```
+  Steam\steamapps\common\OxygenNotIncluded\WorkshopUploader.exe
+  ```
+
+### 上傳步驟
+1. 確認已執行 `dotnet build` 且編譯成功
+2. 確認 `bin/Debug/net471/mod_info.yaml` 版本號正確
+3. 執行 `WorkshopUploader.exe`
+4. 選擇上傳資料夾：`bin/Debug/net471/`
+5. 填寫更新說明（建議貼上 CHANGELOG.md 的對應條目）
+6. 上傳完成後至 Steam Workshop 頁面確認版本號已更新
+
+### 注意事項
+- Steam Workshop 顯示的版本號來自 `mod_info.yaml`，只有重新上傳後才會更新
+- `mod_info.yaml` 由 build 系統自動生成，**不需手動編輯**
 
 ## 📋 發佈檢查清單
 

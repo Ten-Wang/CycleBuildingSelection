@@ -4,7 +4,6 @@
  */
 
 using System.Collections.Generic;  // For List<T> collection type
-using System.Linq;                 // For LINQ query operations (Where, OrderBy, etc.)
 using UnityEngine;                 // For Unity related functionality (Object, Vector3, etc.)
 
 namespace PeterHan.CycleItemsSelection {
@@ -16,12 +15,15 @@ namespace PeterHan.CycleItemsSelection {
     public static class ItemCycler {
         // Static member variable: stores the list of items of the same type currently
         private static List<KSelectable> currentItemList = new List<KSelectable>();
-        
+
         // Static member variable: index position of the currently selected item in the list
         private static int currentIndex = -1;
-        
+
         // Static member variable: identifier of the current item type
         private static string currentItemType = "";
+
+        // Guard flag to prevent recursive calls: SelectItem -> SelectTool.Select -> Postfix -> RefreshItemList
+        private static bool _isSelecting = false;
 
         /// <summary>
         /// Refresh the item list
@@ -31,6 +33,9 @@ namespace PeterHan.CycleItemsSelection {
         public static void RefreshItemList(KSelectable selectedItem) {
             // Defensive programming: check if input parameters are valid
             if (selectedItem == null) return;
+
+            // Prevent recursive refresh triggered by our own SelectItem() call
+            if (_isSelecting) return;
 
             // Get the item's type identifier
             // For different object types, we need different approaches to get the type identifier
@@ -43,25 +48,33 @@ namespace PeterHan.CycleItemsSelection {
 
             // Search for all selectable objects in the scene
             var allSelectables = Object.FindObjectsOfType<KSelectable>();
-            
+
             // Iterate through all selectable objects to find items of the same type
             foreach (var selectable in allSelectables) {
-                // Check if item type matches and is valid
-                if (GetItemTypeIdentifier(selectable) == itemTypeId) {
-                    // Add qualifying items to the list
+                // Check if item is alive, active, and matches the type
+                if (selectable != null && selectable.gameObject.activeInHierarchy
+                        && GetItemTypeIdentifier(selectable) == itemTypeId) {
                     currentItemList.Add(selectable);
                 }
             }
 
-            // Use LINQ for filtering and sorting
-            currentItemList = currentItemList
-                .Where(item => item != null && item.gameObject.activeInHierarchy)  // Filter out null values and inactive objects
-                .OrderBy(item => item.transform.position, new PositionComparer())  // Sort by position
-                .ToList();  // Convert back to List type
+            // Remove any invalid entries that may have slipped through (destroyed objects)
+            currentItemList.RemoveAll(item => item == null || !item.gameObject.activeInHierarchy);
+
+            // Sort in-place to avoid allocating extra intermediate collections
+            var comparer = new PositionComparer();
+            currentItemList.Sort((a, b) => comparer.Compare(a.transform.position, b.transform.position));
 
             // Find the position of the currently selected item in the new list
             currentIndex = currentItemList.IndexOf(selectedItem);
-            
+
+            // If the selected item is not found in the list (e.g. liquid/gas tiles that
+            // share a Building component but aren't meaningful to cycle), reset state so
+            // pressing [ or ] doesn't jump to a stale list entry
+            if (currentIndex == -1) {
+                currentItemList.Clear();
+            }
+
             // Output debug message showing the number of items found
             Debug.Log($"[CycleItemsSelection] Found {currentItemList.Count} items of type {itemTypeId}");
         }
@@ -75,19 +88,13 @@ namespace PeterHan.CycleItemsSelection {
         private static string GetItemTypeIdentifier(KSelectable selectable) {
             if (selectable == null) return null;
 
-            // Try building first (most common case)
-            var building = selectable.GetComponent<Building>();
-            if (building != null) {
-                return "building:" + building.Def.PrefabID;
-            }
-
-            // Try duplicant/minion
+            // Try duplicant/minion first (has priority over Building)
             var minion = selectable.GetComponent<MinionIdentity>();
             if (minion != null) {
                 return "duplicant";
             }
 
-            // Try creature/animal
+            // Try creature/animal (has priority over Building)
             var creature = selectable.GetComponent<CreatureBrain>();
             if (creature != null) {
                 // Get the species from the creature's prefab
@@ -96,6 +103,12 @@ namespace PeterHan.CycleItemsSelection {
                     return "creature:" + prefabId.PrefabTag.ToString();
                 }
                 return "creature:unknown";
+            }
+
+            // Try building (after duplicant and creature to avoid misidentifying plants on Farm Tiles)
+            var building = selectable.GetComponent<Building>();
+            if (building != null) {
+                return "building:" + building.Def.PrefabID;
             }
 
             // Try general prefab ID (for other objects like plants, items, etc.)
@@ -113,8 +126,8 @@ namespace PeterHan.CycleItemsSelection {
         /// Select the next item of the same type according to list order
         /// </summary>
         public static void CycleNext() {
-            // Check if there are enough items for cycling (at least 2 required)
-            if (currentItemList.Count <= 1) {
+            // Need at least 2 items to cycle; also guards against Count == 0 (division by zero)
+            if (currentItemList.Count < 2) {
                 Debug.Log("[CycleItemsSelection] Not enough items to cycle");
                 return;
             }
@@ -132,8 +145,8 @@ namespace PeterHan.CycleItemsSelection {
         /// Select the previous item of the same type according to list order
         /// </summary>
         public static void CyclePrevious() {
-            // Check if there are enough items for cycling
-            if (currentItemList.Count <= 1) {
+            // Need at least 2 items to cycle; also guards against Count == 0 (division by zero)
+            if (currentItemList.Count < 2) {
                 Debug.Log("[CycleItemsSelection] Not enough items to cycle");
                 return;
             }
@@ -155,17 +168,28 @@ namespace PeterHan.CycleItemsSelection {
         private static void SelectItem(KSelectable item) {
             // Check if the item is valid and in active state
             if (item == null || !item.gameObject.activeInHierarchy) {
-                // If the item is invalid, refresh the list
-                RefreshCurrentList();
+                // Item is invalid; SelectTool.Instance.selected is unreliable at this point,
+                // so do NOT attempt a refresh. Simply reset state to a clean empty list.
+                currentItemList.Clear();
+                currentIndex = -1;
+                currentItemType = "";
                 return;
             }
 
+            // Guard against null SelectTool during scene transitions
+            if (SelectTool.Instance == null) return;
+
             // Output debug message showing the position of the item being selected
             Debug.Log($"[CycleItemsSelection] Selecting item at {item.transform.position}");
-            
-            // Use the game's selection tool to select the item
-            // false parameter means don't skip selection sound effects
-            SelectTool.Instance.Select(item, false);
+
+            // Set guard flag to prevent SelectTool.Select() from triggering RefreshItemList()
+            // via the SelectTool_Select_Patch postfix (which would cause infinite recursion)
+            _isSelecting = true;
+            try {
+                SelectTool.Instance.Select(item, false);
+            } finally {
+                _isSelecting = false;
+            }
             
             // Move camera to the selected item position
             var cameraController = CameraController.Instance;

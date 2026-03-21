@@ -5,6 +5,7 @@
  */
 
 using HarmonyLib;    // Import Harmony library for game code patching
+using System;        // For Exception type
 using UnityEngine;   // Import Unity engine library for input detection and debugging
 
 namespace PeterHan.CycleItemsSelection {
@@ -39,10 +40,11 @@ namespace PeterHan.CycleItemsSelection {
             /// <param name="new_selected">The newly selected object</param>
             /// <param name="skipSound">Whether to skip sound effects (parameter from original method)</param>
             static void Postfix(KSelectable new_selected, bool skipSound = false) {
-                // Check if the selected object exists and can be selected
-                if (new_selected != null) {
-                    // Update the item cycle list for any selectable object
-                    ItemCycler.RefreshItemList(new_selected);
+                try {
+                    if (new_selected != null)
+                        ItemCycler.RefreshItemList(new_selected);
+                } catch (Exception e) {
+                    Debug.LogWarning($"[CycleItemsSelection] SelectTool patch error: {e.Message}");
                 }
             }
         }
@@ -58,15 +60,17 @@ namespace PeterHan.CycleItemsSelection {
             /// Used to detect whether the player pressed [ or ] keys
             /// </summary>
             static void Postfix() {
-                // Detect if left bracket [ key was pressed this frame
-                if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket)) {
-                    // If [ is pressed, switch to the previous item of the same type
-                    ItemCycler.CyclePrevious();
-                }
-                // Detect if right bracket ] key was pressed this frame
-                else if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket)) {
-                    // If ] is pressed, switch to the next item of the same type
-                    ItemCycler.CycleNext();
+                try {
+                    // Detect if left bracket [ key was pressed this frame
+                    if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket)) {
+                        ItemCycler.CyclePrevious();
+                    }
+                    // Detect if right bracket ] key was pressed this frame
+                    else if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket)) {
+                        ItemCycler.CycleNext();
+                    }
+                } catch (Exception e) {
+                    Debug.LogWarning($"[CycleItemsSelection] Input patch error: {e.Message}");
                 }
             }
         }

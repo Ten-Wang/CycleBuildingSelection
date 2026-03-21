@@ -5,6 +5,30 @@
 格式基於 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，
 並且遵循 [語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.1.0] - 2026-03-21
+
+### 修復
+- 修復 Harmony Postfix 未捕捉例外，導致遊戲主迴圈崩潰的問題
+- 修復 `SelectTool.Instance` 在場景切換期間為 null 時發生的 NullReferenceException
+- 修復循環選取觸發無限遞迴導致 StackOverflowException 的問題（`SelectItem` → `SelectTool.Select` → Postfix → `RefreshItemList` 迴圈）
+- 修復 `currentItemList` 為空時模運算除零崩潰的邊界條件
+
+### 改善
+- 物件列表排序改用 in-place `Sort()` 取代 LINQ `OrderBy().ToList()`，減少 GC 分配壓力
+- 列表建立時提前過濾無效與已銷毀的物件
+
+### 已知限制
+- 按鍵仍無法自定義（將於下一版本透過 PLib Actions 支援）
+
+### Bug 修復（補丁）
+- 修復選取原油、液體等元素後按 `[` `]` 會跳回前一個建築物的問題
+- 修復農田作物被誤識別為建築物類型，導致與農田建築混入同一循環列表的問題
+- 修復掉落物（礦石等）被誤識別導致與建築物混淆的問題
+- 調整物件類型識別優先順序：複製人 → 生物 → 建築 → 其他物品，避免多 component 物件誤分類
+- 修復無效物件（已拆除/銷毀）處理時狀態不一致的問題，現在會完整重置內部狀態
+
+---
+
 ## [1.0.0] - 2025-07-20
 
 ### 新增

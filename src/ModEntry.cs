@@ -27,31 +27,10 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Patch class: Listen for player object selection events
-        /// The [HarmonyPatch] attribute tells Harmony which class and method to patch
-        /// Here we patch the "Select" method of the SelectTool class
-        /// </summary>
-        [HarmonyPatch(typeof(SelectTool), "Select")]
-        public static class SelectTool_Select_Patch {
-            /// <summary>
-            /// Postfix method executes "after" the original method
-            /// This method is called when the player selects any object
-            /// </summary>
-            /// <param name="new_selected">The newly selected object</param>
-            /// <param name="skipSound">Whether to skip sound effects (parameter from original method)</param>
-            static void Postfix(KSelectable new_selected, bool skipSound = false) {
-                try {
-                    if (new_selected != null)
-                        ItemCycler.RefreshItemList(new_selected);
-                } catch (Exception e) {
-                    Debug.LogWarning($"[CycleItemsSelection] SelectTool patch error: {e.Message}");
-                }
-            }
-        }
-
-        /// <summary>
         /// Patch class: Listen for game frame updates
         /// Patches the "Update" method of the Game class for key input detection
+        /// This is the only patch: the item list is built on demand when a key is pressed,
+        /// so the game's selection code does not need to be patched
         /// </summary>
         [HarmonyPatch(typeof(Game), "Update")]
         public static class Game_Update_Patch {

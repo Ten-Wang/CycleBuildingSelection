@@ -9,54 +9,95 @@ using UnityEngine;                 // For Unity related functionality (Object, V
 namespace CycleItemsSelection {
     /// <summary>
     /// Item Cycle Manager - Responsible for managing cyclic selection of items of the same type
-    /// Uses static class to indicate this is a utility class that doesn't need instantiation
     /// Supports all selectable objects including buildings, duplicants, creatures, etc.
+    ///
+    /// The list is built lazily: nothing runs when the player clicks objects, the scene is
+    /// only scanned when [ or ] is pressed and the current selection is not the item this
+    /// class selected last. Repeated presses reuse the cached list.
     /// </summary>
     public static class ItemCycler {
-        // Static member variable: stores the list of items of the same type currently
-        private static List<KSelectable> currentItemList = new List<KSelectable>();
+        // Cached list of items of the same type, sorted by position
+        private static readonly List<KSelectable> currentItemList = new List<KSelectable>();
 
-        // Static member variable: index position of the currently selected item in the list
+        // Index position of the currently selected item in the list
         private static int currentIndex = -1;
 
-        // Guard flag to prevent recursive calls: SelectItem -> SelectTool.Select -> Postfix -> RefreshItemList
-        private static bool _isSelecting = false;
+        // The item this class selected last; if the player's selection is still this item,
+        // the cached list is still valid and can be reused
+        private static KSelectable lastCycledItem = null;
 
         /// <summary>
-        /// Refresh the item list
-        /// When the player selects a new item, search for all items of the same type on the map and create a list
+        /// Switch to the next item
+        /// </summary>
+        public static void CycleNext() {
+            Cycle(1);
+        }
+
+        /// <summary>
+        /// Switch to the previous item
+        /// </summary>
+        public static void CyclePrevious() {
+            Cycle(-1);
+        }
+
+        /// <summary>
+        /// Clear all cached state
+        /// </summary>
+        public static void Reset() {
+            currentItemList.Clear();
+            currentIndex = -1;
+            lastCycledItem = null;
+        }
+
+        /// <summary>
+        /// Move the selection by the given step (+1 next, -1 previous), skipping entries that
+        /// were destroyed or became invalid since the list was built
+        /// </summary>
+        private static void Cycle(int step) {
+            // Guard against null SelectTool during scene transitions
+            var selectTool = SelectTool.Instance;
+            if (selectTool == null) return;
+
+            var selected = selectTool.selected;
+            if (selected == null) return;
+
+            // Rebuild only when the player selected something else since our last cycle
+            if (selected != lastCycledItem || currentIndex < 0 || currentIndex >= currentItemList.Count)
+                RebuildList(selected);
+
+            // Fewer than 2 items, or every other entry became invalid
+            int next = CycleMath.NextValidIndex(currentIndex, step, currentItemList.Count,
+                i => IsValid(currentItemList[i]));
+            if (next < 0) {
+                // Start over on the next press so newly valid items are picked up
+                Reset();
+                return;
+            }
+
+            currentIndex = next;
+            SelectItem(selectTool, currentItemList[next]);
+        }
+
+        /// <summary>
+        /// Search for all items of the same type as the selected item and sort them by position
         /// </summary>
         /// <param name="selectedItem">The item currently selected by the player</param>
-        public static void RefreshItemList(KSelectable selectedItem) {
-            // Defensive programming: check if input parameters are valid
-            if (selectedItem == null) return;
+        private static void RebuildList(KSelectable selectedItem) {
+            Reset();
 
-            // Prevent recursive refresh triggered by our own SelectItem() call
-            if (_isSelecting) return;
-
-            // Get the item's type identifier
-            // For different object types, we need different approaches to get the type identifier
             string itemTypeId = GetItemTypeIdentifier(selectedItem);
             if (string.IsNullOrEmpty(itemTypeId)) return;
-            
-            // Clear the old list
-            currentItemList.Clear();
 
-            // Search for all selectable objects in the scene. SortMode.None skips Unity's own
-            // sort, since the list is sorted by position below anyway
+            // Search for all selectable objects in the scene; this is the expensive call,
+            // which is why it only runs when a cycling session starts. SortMode.None skips
+            // Unity's own sort, since the list is sorted by position below anyway
             var allSelectables = Object.FindObjectsByType<KSelectable>(FindObjectsSortMode.None);
 
-            // Iterate through all selectable objects to find items of the same type
             foreach (var selectable in allSelectables) {
-                // Check if item is alive, active, and matches the type
-                if (selectable != null && selectable.gameObject.activeInHierarchy
-                        && GetItemTypeIdentifier(selectable) == itemTypeId) {
+                if (IsValid(selectable) && GetItemTypeIdentifier(selectable) == itemTypeId) {
                     currentItemList.Add(selectable);
                 }
             }
-
-            // Remove any invalid entries that may have slipped through (destroyed objects)
-            currentItemList.RemoveAll(item => item == null || !item.gameObject.activeInHierarchy);
 
             // Sort in-place: top to bottom, then left to right
             currentItemList.Sort((a, b) => {
@@ -67,15 +108,22 @@ namespace CycleItemsSelection {
             // Find the position of the currently selected item in the new list
             currentIndex = currentItemList.IndexOf(selectedItem);
 
-            // If the selected item is not found in the list (e.g. liquid/gas tiles that
-            // share a Building component but aren't meaningful to cycle), reset state so
-            // pressing [ or ] doesn't jump to a stale list entry
+            // If the selected item is not found in the list (e.g. liquid/gas cells that
+            // aren't meaningful to cycle), reset state so pressing [ or ] doesn't jump to a
+            // stale list entry
             if (currentIndex == -1) {
                 currentItemList.Clear();
             }
 
-            // Output debug message showing the number of items found
             Debug.Log($"[CycleItemsSelection] Found {currentItemList.Count} items of type {itemTypeId}");
+        }
+
+        /// <summary>
+        /// Check that an item still exists, is active and can be selected
+        /// The Unity == operator also catches "destroyed but not null" objects
+        /// </summary>
+        private static bool IsValid(KSelectable item) {
+            return item != null && item.gameObject.activeInHierarchy && item.IsSelectable;
         }
 
         /// <summary>
@@ -121,89 +169,24 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Switch to the next item
-        /// Select the next item of the same type according to list order
+        /// Select the item, move the camera to it and play the selection sound
         /// </summary>
-        public static void CycleNext() {
-            // Need at least 2 items to cycle; also guards against Count == 0 (division by zero)
-            if (currentItemList.Count < 2) {
-                Debug.Log("[CycleItemsSelection] Not enough items to cycle");
-                return;
-            }
-            
-            // Calculate the next index position, using modulo operation for cycling effect
-            // For example: if current is the last one (index = 4, count = 5), next will be the first one (index = 0)
-            currentIndex = (currentIndex + 1) % currentItemList.Count;
-            
-            // Select the calculated item
-            SelectItem(currentItemList[currentIndex]);
-        }
+        private static void SelectItem(SelectTool selectTool, KSelectable item) {
+            // Remember this item so the next press knows the cached list is still valid
+            lastCycledItem = item;
+            selectTool.Select(item, false);
 
-        /// <summary>
-        /// Switch to the previous item
-        /// Select the previous item of the same type according to list order
-        /// </summary>
-        public static void CyclePrevious() {
-            // Need at least 2 items to cycle; also guards against Count == 0 (division by zero)
-            if (currentItemList.Count < 2) {
-                Debug.Log("[CycleItemsSelection] Not enough items to cycle");
-                return;
-            }
-            
-            // Calculate the previous index position, handling negative index cases
-            // For example: if current is the first one (index = 0), previous will be the last one
-            // Formula: (current index - 1 + total count) % total count
-            currentIndex = (currentIndex - 1 + currentItemList.Count) % currentItemList.Count;
-            
-            // Select the calculated item
-            SelectItem(currentItemList[currentIndex]);
-        }
-
-        /// <summary>
-        /// Private method: Select the specified item
-        /// Responsible for the actual selection operation, including visual effects and sound
-        /// </summary>
-        /// <param name="item">The item to select</param>
-        private static void SelectItem(KSelectable item) {
-            // Check if the item is valid and in active state
-            if (item == null || !item.gameObject.activeInHierarchy) {
-                // Item is invalid; SelectTool.Instance.selected is unreliable at this point,
-                // so do NOT attempt a refresh. Simply reset state to a clean empty list.
-                currentItemList.Clear();
-                currentIndex = -1;
-                return;
-            }
-
-            // Guard against null SelectTool during scene transitions
-            if (SelectTool.Instance == null) return;
-
-            // Output debug message showing the position of the item being selected
-            Debug.Log($"[CycleItemsSelection] Selecting item at {item.transform.position}");
-
-            // Set guard flag to prevent SelectTool.Select() from triggering RefreshItemList()
-            // via the SelectTool_Select_Patch postfix (which would cause infinite recursion)
-            _isSelecting = true;
-            try {
-                SelectTool.Instance.Select(item, false);
-            } finally {
-                _isSelecting = false;
-            }
-            
-            // Move camera to the selected item position
+            // Move camera to the selected item position; 8f is zoom level, true means smooth movement
             var cameraController = CameraController.Instance;
             if (cameraController != null) {
-                // Get the world coordinates of the item
-                var worldPos = item.transform.GetPosition();
-                // Set camera target position, 8f is zoom level, true means smooth movement
-                cameraController.SetTargetPos(worldPos, 8f, true);
+                cameraController.SetTargetPos(item.transform.GetPosition(), 8f, true);
             }
 
             // Attempt to play selection sound effect
             try {
-                // Check if click sound effect resource exists
-                if (GlobalAssets.GetSound("HUD_Click") != null) {
-                    // Play UI click sound effect
-                    KFMOD.PlayUISound(GlobalAssets.GetSound("HUD_Click"));
+                var sound = GlobalAssets.GetSound("HUD_Click");
+                if (sound != null) {
+                    KFMOD.PlayUISound(sound);
                 }
             } catch {
                 // If sound effect playback fails, ignore the error (avoid affecting main functionality due to sound issues)

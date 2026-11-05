@@ -46,8 +46,9 @@ namespace PeterHan.CycleItemsSelection {
             currentItemType = itemTypeId;
             currentItemList.Clear();
 
-            // Search for all selectable objects in the scene
-            var allSelectables = Object.FindObjectsOfType<KSelectable>();
+            // Search for all selectable objects in the scene. SortMode.None skips Unity's own
+            // sort, since the list is sorted by position below anyway
+            var allSelectables = Object.FindObjectsByType<KSelectable>(FindObjectsSortMode.None);
 
             // Iterate through all selectable objects to find items of the same type
             foreach (var selectable in allSelectables) {

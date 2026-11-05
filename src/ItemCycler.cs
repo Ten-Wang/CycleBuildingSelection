@@ -133,17 +133,22 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Select the item, move the camera to it and play the selection sound
+        /// Select the item, move the camera to it, and play exactly one sound
+        /// The game's own sounds are turned off on purpose: SelectTool.Select only plays one
+        /// when the mouse is hovering selectable objects, and SetTargetPos plays another, so
+        /// each switch used to play up to three sounds
+        /// SelectTool.SelectAndFocus is not used: it runs a world-switch wipe, closes management
+        /// menus, forces the zoom and adds a "return camera" button on every call
         /// </summary>
         private static void SelectItem(SelectTool selectTool, KSelectable item) {
             // Remember this item so the next press knows the cached list is still valid
             lastCycledItem = item;
-            selectTool.Select(item, false);
+            selectTool.Select(item, true);
 
-            // Move camera to the selected item position; 8f is zoom level, true means smooth movement
+            // Move camera to the selected item position; 8f is zoom level, no sound
             var cameraController = CameraController.Instance;
             if (cameraController != null) {
-                cameraController.SetTargetPos(item.transform.GetPosition(), 8f, true);
+                cameraController.SetTargetPos(item.transform.GetPosition(), 8f, false);
             }
 
             // Attempt to play selection sound effect

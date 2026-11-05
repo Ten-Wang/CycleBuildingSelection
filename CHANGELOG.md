@@ -5,6 +5,36 @@
 格式基於 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，
 並且遵循 [語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.2.0] - 2026-11-05
+
+### 改善
+- 不再於每次點選物件時重建列表：移除 `SelectTool.Select` 的 Harmony Postfix
+- 只有在按下 `[` 或 `]` 且目前選取的物件不是模組上次選取的物件時才掃描場景；重複按鍵沿用快取的列表
+- 移除 `_isSelecting` 遞迴防護旗標（已無遞迴路徑）
+- 循環時略過已銷毀或無效的項目，不再因此重設整個狀態
+- 改用 Unity 6 的 `FindObjectsByType(FindObjectsSortMode.None)` 取代已棄用的 `FindObjectsOfType`
+- 拆出純邏輯（`KeyRepeater`、`SoundThrottle`、`CycleMath`），並加入 24 個單元測試
+- 物件類型識別簡化為 `KPrefabID.PrefabTag`（施工中的建築現在會與已完成的建築分開循環）
+
+### 修復
+- 每次切換最多播 3 個音效，長按時堆積並在放開後持續播放 — 現在每次切換只播 1 個音效，與切換節奏一致
+
+### 新增
+- 循環只包含與目前選取物件位於同一顆星球（小行星）上的物件（Spaced Out!）；原版遊戲行為不變
+- 長按 `[` 或 `]` 會加速連續切換：按住 0.5 秒後開始，間隔從 0.3 秒逐次縮短 15%，最快每 0.1 秒一個（不受遊戲速度與暫停影響）
+
+### 建置
+- 目標框架由 .NET Framework 4.7.1（`net471`）改為 4.8（`net48`），對應目前遊戲版本 U59-744825（Unity 6000.3、Harmony 2.4.2）
+- 遊戲 DLL 參考改由 MSBuild 屬性 `GameFolder` 指定，預設為 Steam 安裝路徑下的 `OxygenNotIncluded_Data\Managed`，可用 `dotnet build -p:GameFolder="..."` 覆寫；取代已失效的 OneDrive 路徑
+- 遊戲 DLL 不再複製到輸出目錄（`Private=false`），輸出目錄為 `bin/Debug/net48/`，僅包含 `CycleItemsSelection.dll`、`.pdb` 與 `mod_info.yaml`
+- `minimumSupportedBuild` 由 672191 更新為 744825
+- 命名空間由 `PeterHan.CycleItemsSelection` 改為 `CycleItemsSelection`
+- 版本號更新為 1.2.0.0
+
+設計理由請見 [ARCHITECTURE.md](./ARCHITECTURE.md)。
+
+---
+
 ## [1.1.0] - 2026-03-21
 
 ### 修復

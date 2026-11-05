@@ -13,6 +13,7 @@ This plugin allows players to use bracket keys `[` and `]` to quickly cycle thro
 - **`]` Key**: Select the next object of the same type
 - **Smart Sorting**: Objects are sorted by screen position from left to right, top to bottom
 - **Circular Cycling**: When reaching the last object, cycles back to the first
+- Cycles only within the current asteroid (Spaced Out)
 - **Visual Feedback**: Automatically moves the camera to the newly selected object position
 - **Universal Support**: Supports buildings, duplicants, creatures, plants, and all selectable objects
 - **Debug Support**: Includes detailed log output for troubleshooting
@@ -27,11 +28,11 @@ This plugin allows players to use bracket keys `[` and `]` to quickly cycle thro
 
 2. **Building Retrieval System**
    ```csharp
-   // Core logic: Get list of items of the same type
+   // Core logic: Get list of items of the same type (only runs when [ or ] is pressed and the selection differs from the last one the mod selected)
    public static void RefreshBuildingList(KSelectable selectedBuilding)
    {
        // 1. Get the current item's PrefabID
-       // 2. Search scene for all items with the same PrefabID
+       // 2. Search scene for all items with the same PrefabID on the same asteroid (Spaced Out)
        // 3. Sort by position (top to bottom, left to right)
        // 4. Update internal item list
    }
@@ -51,7 +52,7 @@ This plugin allows players to use bracket keys `[` and `]` to quickly cycle thro
 
 ### Implementation Details
 
-#### 1. Main Patch Class (CycleItemsPatches.cs)
+#### 1. Main Patch Class (CycleBuildingPatches.cs)
 ```csharp
 public sealed class CycleItemsPatches : KMod.UserMod2
 {
@@ -73,21 +74,10 @@ public sealed class CycleItemsPatches : KMod.UserMod2
                 ItemCycler.CycleNext();
         }
     }
-
-    // Update list when new building is selected
-    [HarmonyPatch(typeof(SelectTool), "Select")]
-    public static class SelectTool_Select_Patch
-    {
-        static void Postfix(KSelectable new_selected, bool skipSound = false)
-        {
-            if (new_selected?.GetComponent<Building>() != null)
-                ItemCycler.RefreshBuildingList(new_selected);
-        }
-    }
 }
 ```
 
-#### 2. Item Cycle Manager (ItemCycler.cs)
+#### 2. Item Cycle Manager (BuildingCycler.cs)
 ```csharp
 public static class ItemCycler
 {
@@ -101,7 +91,7 @@ public static class ItemCycler
         // Search for all items of the same type
         var building = selectedBuilding.GetComponent<Building>();
         var prefabTag = building.Def.PrefabID;
-        var allBuildings = Object.FindObjectsOfType<Building>();
+        var allBuildings = Object.FindObjectsByType<Building>(FindObjectsSortMode.None);
         
         // Filter and sort
         currentBuildingList = allBuildings
@@ -125,6 +115,14 @@ public static class ItemCycler
 }
 ```
 
+### Trigger and Performance
+- **Single Harmony patch**: One Postfix on `Game.Update` detects `[` / `]`. The mod no longer patches `SelectTool.Select`, so clicking objects does no extra work.
+- **On-demand list**: The list is rebuilt by scanning the scene only when `[` / `]` is pressed and the current selection is not the object the mod selected last. Repeated presses reuse the cached list.
+- **Same-asteroid only**: Only objects on the same asteroid (world) as the current selection are included (Spaced Out!). The base game is unaffected.
+- **Invalid entries skipped**: Destroyed or invalid objects are skipped when pressing.
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for design rationale.
+
 ### Sorting Algorithm
 Objects are sorted according to the following rules:
 1. **Y Coordinate** (top to bottom): Objects with higher Y coordinates are placed first
@@ -140,13 +138,13 @@ Objects are sorted according to the following rules:
 ## Compatibility
 
 ### Supported Versions
-- **Game Version**: U55-663500+
+- **Game Version**: U59-744825+
 - **Platform Support**: Steam, Epic Games Store
 - **DLC Compatibility**: ✅ Vanilla, ✅ Spaced Out! DLC
 - **Configuration Status**: DLC compatibility settings have been fixed, supports all versions
 
 ### Dependencies
-- **.NET Framework 4.7.1**: Runtime version required by the game
+- **.NET Framework 4.8**: Runtime version required by the game
 - **Harmony**: Used for game logic injection
 - **Unity Engine**: Uses Unity's Input system
 
@@ -198,10 +196,10 @@ CycleItemsSelection/
 ├── Directory.Build.targets        # Build targets
 ├── Preview.png                    # Plugin preview image
 ├── src/
-│   ├── CycleItemsPatches.cs       # Main Harmony patches
-│   ├── ItemCycler.cs              # Item cycle manager
+│   ├── CycleBuildingPatches.cs    # Main Harmony patches
+│   ├── BuildingCycler.cs          # Item cycle manager
 │   └── CycleItemsStrings.cs       # String resources
-└── bin/Debug/net471/
+└── bin/Debug/net48/
     ├── CycleItemsSelection.dll    # Compiled plugin file
     └── mod_info.yaml              # Game compatibility configuration
 ```
@@ -210,7 +208,7 @@ CycleItemsSelection/
 
 The plugin includes detailed debug logs that can be viewed in the game log:
 - `[CycleItemsSelection] Mod loaded successfully!` - Plugin loaded successfully
-- `[CycleItemsSelection] Found X buildings of type Y` - Number of objects found
+- `[CycleItemsSelection] Found X items of type Y on world W` - Number of objects found
 - `[CycleItemsSelection] Selecting building at (x,y,z)` - Selected object position
 - `[CycleItemsSelection] Not enough buildings to cycle` - Insufficient objects
 

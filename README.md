@@ -13,6 +13,7 @@
 - **`]` 鍵**：選擇下一個相同類型的物品
 - **智能排序**：物品按照螢幕位置從左到右、從上到下排序
 - **環形循環**：到達最後一個物品時會循環回到第一個
+- 只在目前所在的星球內循環（Spaced Out）
 - **視覺回饋**：自動將攝影機移動到新選中的物品位置
 - **偵錯支援**：包含詳細的日誌輸出便於問題排查
 
@@ -26,11 +27,11 @@
 
 2. **建築物檢索系統**
    ```csharp
-   // 核心邏輯：獲取相同類型物件列表
-   public static void RefreshItemList(KSelectable selectedItem)
+   // 核心邏輯：獲取相同類型物件列表（僅在按下 [ 或 ] 且目前選取的物件不是模組上次選取的物件時執行）
+   private static void RebuildList(KSelectable selectedItem)
    {
        // 1. 獲取當前物件的類型識別碼（支援建築物、複製人、動物等）
-       // 2. 搜尋場景中所有相同類型的物件
+       // 2. 搜尋場景中所有相同類型、且位於同一星球（Spaced Out）的物件
        // 3. 按位置排序（從上到下，從左到右）
        // 4. 更新內部物件列表
    }
@@ -50,7 +51,7 @@
 
 ### 實現細節
 
-#### 1. 主要補丁類 (CycleItemsPatches.cs)
+#### 1. 主要補丁類 (CycleBuildingPatches.cs)
 ```csharp
 public sealed class CycleItemsPatches : KMod.UserMod2
 {
@@ -72,21 +73,10 @@ public sealed class CycleItemsPatches : KMod.UserMod2
                 ItemCycler.CycleNext();
         }
     }
-
-    // 當選擇新建築物時更新列表
-    [HarmonyPatch(typeof(SelectTool), "Select")]
-    public static class SelectTool_Select_Patch
-    {
-        static void Postfix(KSelectable new_selected, bool skipSound = false)
-        {
-            if (new_selected?.GetComponent<Building>() != null)
-                ItemCycler.RefreshItemList(new_selected);
-        }
-    }
 }
 ```
 
-#### 2. 物品循環管理器 (ItemCycler.cs)
+#### 2. 物品循環管理器 (BuildingCycler.cs)
 ```csharp
 public static class ItemCycler
 {
@@ -100,7 +90,7 @@ public static class ItemCycler
         // 搜尋所有相同類型的物品
         var building = selectedBuilding.GetComponent<Building>();
         var prefabTag = building.Def.PrefabID;
-        var allBuildings = Object.FindObjectsOfType<Building>();
+        var allBuildings = Object.FindObjectsByType<Building>(FindObjectsSortMode.None);
         
         // 篩選並排序
         currentBuildingList = allBuildings
@@ -124,6 +114,14 @@ public static class ItemCycler
 }
 ```
 
+### 觸發時機與效能
+- **單一 Harmony 補丁**：只有一個 `Game.Update` 的 Postfix 負責偵測 `[` / `]`。模組不再修補 `SelectTool.Select`，點選物件時不做任何額外工作。
+- **按需建立列表**：只有在按下 `[` / `]`，且目前選取的物件不是模組上次選取的物件時，才會掃描場景重建列表；重複按鍵沿用快取的列表。
+- **同一星球限定**：只納入與目前選取物件位於同一顆星球（小行星）的物件（Spaced Out!）；原版遊戲不受影響。
+- **略過無效項目**：按鍵時會略過已銷毀或無效的物件。
+
+設計理由請見 [ARCHITECTURE.md](./ARCHITECTURE.md)。
+
 ### 排序算法
 物件按以下規則排序：
 1. **Y 座標**（從上到下）：高度較高的物件排在前面
@@ -139,13 +137,13 @@ public static class ItemCycler
 ## 相容性
 
 ### 支援版本
-- **遊戲版本**：U55-663500+
+- **遊戲版本**：U59-744825+
 - **平台支援**：Steam、Epic Games Store
 - **DLC 相容**：✅ 原版（Vanilla）、✅ Spaced Out! DLC
 - **配置狀態**：已修正 DLC 相容性設定，支援所有版本
 
 ### 依賴項目
-- **.NET Framework 4.7.1**：遊戲要求的運行時版本
+- **.NET Framework 4.8**：遊戲要求的運行時版本
 - **Harmony**：用於遊戲邏輯注入
 - **Unity Engine**：使用 Unity 的 Input 系統
 
@@ -197,10 +195,10 @@ CycleItemsSelection/
 ├── Directory.Build.targets        # 建置目標
 ├── Preview.png                    # 外掛預覽圖
 ├── src/
-│   ├── CycleItemsPatches.cs       # 主要 Harmony 補丁
-│   ├── ItemCycler.cs              # 物品循環管理器
+│   ├── CycleBuildingPatches.cs    # 主要 Harmony 補丁
+│   ├── BuildingCycler.cs          # 物品循環管理器
 │   └── CycleItemsStrings.cs       # 字串資源
-└── bin/Debug/net471/
+└── bin/Debug/net48/
     ├── CycleItemsSelection.dll    # 編譯後的外掛檔案
     └── mod_info.yaml              # 遊戲相容性配置
 ```
@@ -209,7 +207,7 @@ CycleItemsSelection/
 
 外掛包含詳細的除錯日誌，可在遊戲日誌中查看：
 - `[CycleItemsSelection] Mod loaded successfully!` - 外掛載入成功
-- `[CycleItemsSelection] Found X buildings of type Y` - 找到的物品數量
+- `[CycleItemsSelection] Found X items of type Y on world W` - 找到的物品數量
 - `[CycleItemsSelection] Selecting building at (x,y,z)` - 選擇物品位置
 - `[CycleItemsSelection] Not enough buildings to cycle` - 物品數量不足
 

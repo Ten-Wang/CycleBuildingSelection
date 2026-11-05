@@ -10,7 +10,7 @@
 dotnet build
 
 # 結果：建置成功
-# 生成檔案：bin/Debug/net471/CycleBuildingSelection.dll (9KB)
+# 生成檔案：bin/Debug/net48/CycleItemsSelection.dll (約 10KB)
 ```
 
 ### 驗證狀態
@@ -37,7 +37,7 @@ cp -r CycleBuildingSelection/ "%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mo
 ```
 Local/
 └── CycleBuildingSelection/
-    ├── CycleBuildingSelection.dll    # 從 bin/Debug/net471/ 複製
+    ├── CycleItemsSelection.dll       # 從 bin/Debug/net48/ 複製
     ├── mod_info.yaml                 # 自動生成的檔案
     ├── mod.yaml                      # 自動生成的檔案  
     └── Preview.png                   # 外掛預覽圖
@@ -48,7 +48,7 @@ Local/
 ```
 %USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\Local\
 └── CycleBuildingSelection/
-    ├── CycleBuildingSelection.dll
+    ├── CycleItemsSelection.dll
     ├── mod_info.yaml
     ├── mod.yaml
     └── Preview.png
@@ -88,7 +88,7 @@ Local/
 ### 檢查外掛載入狀態
 1. 查看遊戲日誌：
    ```
-   Windows: %USERPROFILE%\Documents\Klei\OxygenNotIncluded\Player.log
+   Windows: %USERPROFILE%\AppData\LocalLow\Klei\Oxygen Not Included\Player.log
    ```
 2. 尋找載入訊息：
    ```
@@ -125,7 +125,7 @@ Local/
 外掛會輸出以下除錯資訊：
 ```
 [CycleBuildingSelection] Mod loaded successfully!                    # 外掛載入成功
-[CycleBuildingSelection] Found 5 buildings of type Wire              # 找到 5 個電線
+[CycleItemsSelection] Found 5 items of type building:Wire on world 0   # 找到 5 個電線
 [CycleBuildingSelection] Selecting building at (10.5, 3.2, 0.0)     # 選擇位置 (10.5, 3.2)
 [CycleBuildingSelection] Not enough buildings to cycle               # 建築物數量不足
 ```
@@ -139,7 +139,7 @@ cd CycleBuildingSelection
 dotnet build
 
 # 檢查輸出檔案
-ls bin/Debug/net471/CycleBuildingSelection.dll
+ls bin/Debug/net48/CycleItemsSelection.dll
 ```
 
 ### 修改後重新測試
@@ -156,7 +156,7 @@ ls bin/Debug/net471/CycleBuildingSelection.dll
 ## 🆘 技術支援
 
 如遇問題，請提供以下資訊：
-1. **遊戲版本**：確認是否為 U55-663500 或更新
+1. **遊戲版本**：確認是否為 U59-744825 或更新
 2. **作業系統**：Windows/Mac/Linux 版本  
 3. **其他外掛**：是否與其他外掛衝突
 4. **日誌檔案**：Player.log 中的相關錯誤訊息

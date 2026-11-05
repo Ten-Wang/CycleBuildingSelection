@@ -12,6 +12,7 @@
        never need the game installed -->
   <ItemGroup>
     <Compile Include="..\..\src\KeyRepeater.cs" Link="src\KeyRepeater.cs" />
+    <Compile Include="..\..\src\SoundThrottle.cs" Link="src\SoundThrottle.cs" />
     <Compile Include="..\..\src\CycleMath.cs" Link="src\CycleMath.cs" />
   </ItemGroup>
 

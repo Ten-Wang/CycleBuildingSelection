@@ -6,44 +6,30 @@
 namespace CycleItemsSelection {
     /// <summary>
     /// Decides which objects count as "the same type"
+    /// Every game object carries a KPrefabID whose PrefabTag is the ID of the thing it was made
+    /// from (building ID, plant ID, element of a debris chunk, creature species), so that tag is
+    /// the type. This replaces the v1.1 chain of Building / CreatureBrain / KPrefabID checks.
+    /// Construction sites have their own PrefabTag (building ID + "UnderConstruction"), so they
+    /// are cycled separately from finished buildings.
     /// </summary>
     public static class ItemTypeIdentifier {
         /// <summary>
         /// Get the type identifier for any selectable object
-        /// Different object types use different methods to determine their type
         /// </summary>
         /// <param name="selectable">The selectable object to identify</param>
-        /// <returns>A string identifier for the object type, or null if cannot be determined</returns>
+        /// <returns>A string identifier for the object type, or null if the object is gone</returns>
         public static string Get(KSelectable selectable) {
             if (selectable == null) return null;
 
-            // Try duplicant/minion first (has priority over Building)
-            var minion = selectable.GetComponent<MinionIdentity>();
-            if (minion != null) {
+            // All duplicants cycle together, including those built from different prefabs
+            // (such as Bionic duplicants), since players think of them as one group
+            if (selectable.GetComponent<MinionIdentity>() != null) {
                 return "duplicant";
             }
 
-            // Try creature/animal (has priority over Building)
-            var creature = selectable.GetComponent<CreatureBrain>();
-            if (creature != null) {
-                // Get the species from the creature's prefab
-                var prefabId = selectable.GetComponent<KPrefabID>();
-                if (prefabId != null) {
-                    return "creature:" + prefabId.PrefabTag.ToString();
-                }
-                return "creature:unknown";
-            }
-
-            // Try building (after duplicant and creature to avoid misidentifying plants on Farm Tiles)
-            var building = selectable.GetComponent<Building>();
-            if (building != null) {
-                return "building:" + building.Def.PrefabID;
-            }
-
-            // Try general prefab ID (for other objects like plants, items, etc.)
             var prefab = selectable.GetComponent<KPrefabID>();
             if (prefab != null) {
-                return "prefab:" + prefab.PrefabTag.ToString();
+                return prefab.PrefabTag.ToString();
             }
 
             // If all else fails, use the GameObject name as identifier

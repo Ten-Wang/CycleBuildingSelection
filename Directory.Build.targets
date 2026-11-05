@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <!-- Write mod_info.yaml to output directory for ONI compatibility -->
-  <Target Name="WriteModInfoFile" AfterTargets="Build">
+  <Target Name="WriteModInfoFile" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
     <PropertyGroup>
       <ModInfoFile>$(OutputPath)\mod_info.yaml</ModInfoFile>
     </PropertyGroup>
@@ -12,16 +12,33 @@
     </ItemGroup>
     <WriteLinesToFile File="$(ModInfoFile)" Overwrite="true" Lines="@(ModInfoFileContent)"/>
   </Target>
-  
-  <Target Name="WriteModDescriptionFile" BeforeTargets="PreBuildEvent">
+
+  <!-- Write mod.yaml (title shown in the in-game mod list). Debug builds are marked [DEV] so the
+       local test copy is easy to tell apart from the Steam version in the mod menu -->
+  <Target Name="WriteModDescriptionFile" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
     <PropertyGroup>
-      <ModDescriptionFile>$(IntermediateOutputPath)\mod.yaml</ModDescriptionFile>
-      <ModDescriptionFileContent>
-title: "$(AssemblyTitle)"
-description: "$(Description)"
-staticID: PeterHan.$(AssemblyName)
-      </ModDescriptionFileContent>
+      <ModTitle>$(AssemblyTitle)</ModTitle>
+      <ModTitle Condition="'$(Configuration)' == 'Debug'">$(AssemblyTitle) [DEV]</ModTitle>
+      <ModDescriptionFile>$(OutputPath)\mod.yaml</ModDescriptionFile>
     </PropertyGroup>
-    <WriteLinesToFile File="$(ModDescriptionFile)" Overwrite="true" Lines="$(ModDescriptionFileContent)"/>
+    <ItemGroup>
+      <ModDescriptionFileContent Include="title: &quot;$(ModTitle)&quot;"/>
+      <ModDescriptionFileContent Include="description: &quot;$(Description)&quot;"/>
+    </ItemGroup>
+    <WriteLinesToFile File="$(ModDescriptionFile)" Overwrite="true" Lines="@(ModDescriptionFileContent)"/>
+  </Target>
+
+  <!-- Debug builds are copied to the game's local mods folder for testing.
+       Restart the game (or re-enable the mod) to load the new DLL -->
+  <Target Name="DeployLocalMod" AfterTargets="Build" DependsOnTargets="WriteModInfoFile;WriteModDescriptionFile"
+          Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <LocalModFolder Condition="'$(LocalModFolder)' == ''">$(USERPROFILE)\Documents\Klei\OxygenNotIncluded\mods\Local\$(AssemblyName)</LocalModFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <LocalModFiles Include="$(OutputPath)\$(AssemblyName).dll;$(OutputPath)\mod_info.yaml;$(OutputPath)\mod.yaml"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(LocalModFiles)" DestinationFolder="$(LocalModFolder)" ContinueOnError="true"/>
+    <Message Importance="high" Text="Deployed to $(LocalModFolder)"/>
   </Target>
 </Project>

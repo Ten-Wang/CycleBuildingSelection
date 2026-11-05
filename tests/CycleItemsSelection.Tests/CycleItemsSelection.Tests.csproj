@@ -11,6 +11,7 @@
   <!-- Compile the pure logic files directly instead of referencing the mod DLL, so the tests
        never need the game installed -->
   <ItemGroup>
+    <Compile Include="..\..\src\KeyRepeater.cs" Link="src\KeyRepeater.cs" />
     <Compile Include="..\..\src\CycleMath.cs" Link="src\CycleMath.cs" />
   </ItemGroup>
 

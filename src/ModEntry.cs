@@ -42,7 +42,7 @@ namespace CycleItemsSelection {
                         ItemCycler.CycleNext();
                     }
                 } catch (Exception e) {
-                    Debug.LogWarning($"[CycleItemsSelection] Input patch error: {e.Message}");
+                    Debug.LogWarning($"[CycleItemsSelection] Input patch error: {e}");
                 }
             }
         }

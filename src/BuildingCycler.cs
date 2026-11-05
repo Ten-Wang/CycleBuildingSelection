@@ -19,9 +19,6 @@ namespace PeterHan.CycleItemsSelection {
         // Static member variable: index position of the currently selected item in the list
         private static int currentIndex = -1;
 
-        // Static member variable: identifier of the current item type
-        private static string currentItemType = "";
-
         // Guard flag to prevent recursive calls: SelectItem -> SelectTool.Select -> Postfix -> RefreshItemList
         private static bool _isSelecting = false;
 
@@ -42,8 +39,7 @@ namespace PeterHan.CycleItemsSelection {
             string itemTypeId = GetItemTypeIdentifier(selectedItem);
             if (string.IsNullOrEmpty(itemTypeId)) return;
             
-            // Update current item type and clear the old list
-            currentItemType = itemTypeId;
+            // Clear the old list
             currentItemList.Clear();
 
             // Search for all selectable objects in the scene. SortMode.None skips Unity's own
@@ -173,7 +169,6 @@ namespace PeterHan.CycleItemsSelection {
                 // so do NOT attempt a refresh. Simply reset state to a clean empty list.
                 currentItemList.Clear();
                 currentIndex = -1;
-                currentItemType = "";
                 return;
             }
 
@@ -210,19 +205,6 @@ namespace PeterHan.CycleItemsSelection {
                 }
             } catch {
                 // If sound effect playback fails, ignore the error (avoid affecting main functionality due to sound issues)
-            }
-        }
-
-        /// <summary>
-        /// Private method: Refresh the current list
-        /// Used when item status may have changed
-        /// </summary>
-        private static void RefreshCurrentList() {
-            // Get the currently selected object
-            var selected = SelectTool.Instance?.selected;
-            // If the selected object is valid, refresh the list
-            if (selected != null) {
-                RefreshItemList(selected);
             }
         }
 

@@ -16,7 +16,7 @@ namespace CycleItemsSelection {
     /// class selected last. Repeated presses reuse the cached list.
     /// </summary>
     public static class ItemCycler {
-        // Cached list of items of the same type, sorted by position
+        // Cached list of items of the same type on the current world, sorted by position
         private static readonly List<KSelectable> currentItemList = new List<KSelectable>();
 
         // Index position of the currently selected item in the list
@@ -79,7 +79,8 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Search for all items of the same type as the selected item and sort them by position
+        /// Search for all items of the same type on the same world as the selected item and
+        /// sort them by position
         /// </summary>
         /// <param name="selectedItem">The item currently selected by the player</param>
         private static void RebuildList(KSelectable selectedItem) {
@@ -88,13 +89,18 @@ namespace CycleItemsSelection {
             string itemTypeId = GetItemTypeIdentifier(selectedItem);
             if (string.IsNullOrEmpty(itemTypeId)) return;
 
+            // Only cycle within the asteroid the selected item is on (Spaced Out has several);
+            // in the base game every object is on world 0 so this filter changes nothing
+            int worldId = selectedItem.GetMyWorldId();
+
             // Search for all selectable objects in the scene; this is the expensive call,
             // which is why it only runs when a cycling session starts. SortMode.None skips
             // Unity's own sort, since the list is sorted by position below anyway
             var allSelectables = Object.FindObjectsByType<KSelectable>(FindObjectsSortMode.None);
 
             foreach (var selectable in allSelectables) {
-                if (IsValid(selectable) && GetItemTypeIdentifier(selectable) == itemTypeId) {
+                if (IsValid(selectable) && selectable.GetMyWorldId() == worldId
+                        && GetItemTypeIdentifier(selectable) == itemTypeId) {
                     currentItemList.Add(selectable);
                 }
             }
@@ -115,7 +121,7 @@ namespace CycleItemsSelection {
                 currentItemList.Clear();
             }
 
-            Debug.Log($"[CycleItemsSelection] Found {currentItemList.Count} items of type {itemTypeId}");
+            Debug.Log($"[CycleItemsSelection] Found {currentItemList.Count} items of type {itemTypeId} on world {worldId}");
         }
 
         /// <summary>

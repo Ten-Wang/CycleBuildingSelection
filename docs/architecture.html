@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CycleItemsSelection 架構圖</title>
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a; --line: #8794a6;
+  --border: #d9dee5; --accent: #2f6fb5; --accent-bg: #e4eefa;
+  --game: #e9f1fb; --game-stroke: #5b8fd0; --pure: #e6f5ec; --pure-stroke: #4aa56d;
+  --ext: #eceef2; --ext-stroke: #9aa5b4; --warn: #b4571b; --warn-bg: #fbeee3;
+  --code-bg: #eef0f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181d; --card: #1c2128; --text: #e4e8ee; --muted: #9aa6b5; --line: #7d8a9c;
+    --border: #2f3742; --accent: #7fb2ee; --accent-bg: #1f2e42;
+    --game: #1c2b40; --game-stroke: #5b8fd0; --pure: #1b3326; --pure-stroke: #4aa56d;
+    --ext: #262c35; --ext-stroke: #5d6877; --warn: #e49a63; --warn-bg: #3a2a1d;
+    --code-bg: #262c35;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.7;
+  font-family: -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.7rem; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 0 0 12px; padding-left: 10px; border-left: 4px solid var(--accent); }
+section { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 16px; margin: 18px 0; }
+p { margin: 8px 0; }
+code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: .9em;
+  font-family: Consolas, "SFMono-Regular", monospace; word-break: break-word; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem;
+  background: var(--accent-bg); color: var(--accent); margin: 2px 6px 2px 0; }
+.note { background: var(--warn-bg); color: var(--text); border-left: 4px solid var(--warn);
+  padding: 8px 12px; border-radius: 6px; margin: 10px 0; font-size: .95rem; }
+.muted { color: var(--muted); font-size: .9rem; }
+svg { width: 100%; height: auto; display: block; margin: 8px 0; }
+ol, ul { padding-left: 1.4em; margin: 8px 0; }
+li { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.col { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.col h3 { margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+.col ul { font-size: .92rem; padding-left: 1.1em; }
+@media (max-width: 640px) { .cols { grid-template-columns: 1fr; } h1 { font-size: 1.4rem; } }
+
+/* SVG theme classes */
+.t { fill: var(--text); font-size: 13px; font-family: inherit; }
+.ts { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.tb { fill: var(--text); font-size: 14px; font-weight: 700; font-family: inherit; }
+.layer-game { fill: none; stroke: var(--game-stroke); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.layer-pure { fill: none; stroke: var(--pure-stroke); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.b-game { fill: var(--game); stroke: var(--game-stroke); stroke-width: 1.5; }
+.b-pure { fill: var(--pure); stroke: var(--pure-stroke); stroke-width: 1.5; }
+.b-ext { fill: var(--ext); stroke: var(--ext-stroke); stroke-width: 1; }
+.b-dec { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+.b-end { fill: var(--ext); stroke: var(--ext-stroke); stroke-width: 1; }
+.b-snd { fill: var(--warn-bg); stroke: var(--warn); stroke-width: 1.5; }
+.ln { stroke: var(--line); stroke-width: 1.5; fill: none; }
+.ln-d { stroke: var(--line); stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+.arr { fill: var(--line); }
+.dot { fill: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>CycleItemsSelection 架構圖</h1>
+<p class="muted">給作者本人與第一次接觸這個專案的新人。文字版說明請見 <code>ARCHITECTURE.md</code>。</p>
+
+<section>
+<h2>1. 一句話說明</h2>
+<p>《Oxygen Not Included》（缺氧）的 mod：選取一個物件後按 <code>[</code> 或 <code>]</code>，就切換到同一類型的上一個或下一個物件，鏡頭跟著移動；排序是由上到下、再由左到右，長按會加速連續切換。</p>
+<p><span class="badge">v1.2.0</span><span class="badge">遊戲版本 U59-744825</span><span class="badge">net48</span><span class="badge">Harmony Postfix x1</span></p>
+</section>
+
+<section>
+<h2>2. 模組結構圖</h2>
+<p>藍色是會碰到遊戲或 Unity 的「遊戲串接層」；綠色是完全不依賴遊戲、可以單獨做單元測試的「純邏輯層」；灰色是被呼叫的遊戲 API。實線箭頭代表「呼叫 / 使用」，虛線代表「被測試」。</p>
+<svg viewBox="0 0 800 560" role="img" aria-label="模組結構圖">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="arr"/>
+    </marker>
+  </defs>
+
+  <!-- layers -->
+  <rect x="225" y="20" width="230" height="440" rx="12" class="layer-game"/>
+  <text x="240" y="40" class="tb">遊戲串接層</text>
+  <rect x="560" y="20" width="230" height="440" rx="12" class="layer-pure"/>
+  <text x="575" y="40" class="tb">純邏輯層（有單元測試）</text>
+
+  <!-- game layer boxes -->
+  <rect x="240" y="55" width="200" height="75" rx="8" class="b-game"/>
+  <text x="340" y="80" text-anchor="middle" class="tb">ModEntry.cs</text>
+  <text x="340" y="100" text-anchor="middle" class="ts">UserMod2 進入點</text>
+  <text x="340" y="116" text-anchor="middle" class="ts">唯一的 Harmony patch</text>
+
+  <rect x="240" y="170" width="200" height="170" rx="8" class="b-game"/>
+  <text x="340" y="196" text-anchor="middle" class="tb">ItemCycler.cs</text>
+  <text x="340" y="218" text-anchor="middle" class="ts">快取清單、掃描場景</text>
+  <text x="340" y="234" text-anchor="middle" class="ts">選取、移動鏡頭、播放音效</text>
+  <text x="340" y="250" text-anchor="middle" class="ts">lastCycledItem / currentIndex</text>
+
+  <rect x="240" y="375" width="200" height="65" rx="8" class="b-game"/>
+  <text x="340" y="400" text-anchor="middle" class="tb">ItemTypeIdentifier.cs</text>
+  <text x="340" y="420" text-anchor="middle" class="ts">判斷什麼算「同一類型」</text>
+
+  <!-- pure boxes -->
+  <rect x="575" y="55" width="170" height="75" rx="8" class="b-pure"/>
+  <text x="660" y="80" text-anchor="middle" class="tb">KeyRepeater.cs</text>
+  <text x="660" y="100" text-anchor="middle" class="ts">長按重複的計時</text>
+  <text x="660" y="116" text-anchor="middle" class="ts">與加速</text>
+
+  <rect x="575" y="195" width="170" height="85" rx="8" class="b-pure"/>
+  <text x="660" y="220" text-anchor="middle" class="tb">CycleMath.cs</text>
+  <text x="660" y="240" text-anchor="middle" class="ts">環狀索引（略過無效項）</text>
+  <text x="660" y="256" text-anchor="middle" class="ts">閱讀順序的位置比較</text>
+
+  <rect x="575" y="350" width="170" height="70" rx="8" class="b-pure"/>
+  <text x="660" y="375" text-anchor="middle" class="tb">SoundThrottle.cs</text>
+  <text x="660" y="395" text-anchor="middle" class="ts">限制音效頻率</text>
+
+  <!-- external boxes -->
+  <text x="8" y="40" class="ts">遊戲 / Unity API</text>
+  <rect x="8" y="68" width="190" height="34" rx="6" class="b-ext"/>
+  <text x="103" y="89" text-anchor="middle" class="t">Game.Update（被 patch）</text>
+  <rect x="8" y="190" width="190" height="34" rx="6" class="b-ext"/>
+  <text x="103" y="211" text-anchor="middle" class="t" style="font-size:12px">Object.FindObjectsByType</text>
+  <rect x="8" y="235" width="190" height="34" rx="6" class="b-ext"/>
+  <text x="103" y="256" text-anchor="middle" class="t">SelectTool.Select</text>
+  <rect x="8" y="280" width="190" height="34" rx="6" class="b-ext"/>
+  <text x="103" y="301" text-anchor="middle" class="t" style="font-size:12px">CameraController.SetTargetPos</text>
+  <rect x="8" y="325" width="190" height="34" rx="6" class="b-ext"/>
+  <text x="103" y="346" text-anchor="middle" class="t">KFMOD.PlayUISound</text>
+
+  <!-- arrows: external <-> game layer -->
+  <line x1="198" y1="85" x2="238" y2="85" class="ln" marker-end="url(#ah)"/>
+  <text x="218" y="76" text-anchor="middle" class="ts">Postfix</text>
+  <line x1="238" y1="207" x2="200" y2="207" class="ln" marker-end="url(#ah)"/>
+  <line x1="238" y1="252" x2="200" y2="252" class="ln" marker-end="url(#ah)"/>
+  <line x1="238" y1="297" x2="200" y2="297" class="ln" marker-end="url(#ah)"/>
+  <line x1="238" y1="342" x2="200" y2="342" class="ln" marker-end="url(#ah)"/>
+
+  <!-- internal arrows -->
+  <line x1="440" y1="85" x2="573" y2="85" class="ln" marker-end="url(#ah)"/>
+  <text x="507" y="76" text-anchor="middle" class="ts">x2 個實例：[ 與 ]</text>
+  <line x1="340" y1="130" x2="340" y2="168" class="ln" marker-end="url(#ah)"/>
+  <line x1="340" y1="340" x2="340" y2="373" class="ln" marker-end="url(#ah)"/>
+  <line x1="440" y1="237" x2="573" y2="237" class="ln" marker-end="url(#ah)"/>
+  <polyline points="440,300 505,300 505,385 573,385" class="ln" marker-end="url(#ah)"/>
+
+  <!-- tests -->
+  <rect x="560" y="490" width="230" height="52" rx="8" class="b-end"/>
+  <text x="675" y="513" text-anchor="middle" class="tb" style="font-size:12px">tests/CycleItemsSelection.Tests</text>
+  <text x="675" y="531" text-anchor="middle" class="ts">24 個單元測試（xunit）</text>
+  <path d="M675,490 L675,472 L772,472 L772,92 L747,92" class="ln-d" marker-end="url(#ah)"/>
+  <path d="M772,237 L747,237" class="ln-d" marker-end="url(#ah)"/>
+  <path d="M772,385 L747,385" class="ln-d" marker-end="url(#ah)"/>
+  <text x="545" y="520" class="ts" text-anchor="end">虛線：測試直接編入這 3 個檔案</text>
+</svg>
+</section>
+
+<section>
+<h2>3. 按鍵流程圖</h2>
+<p>整個 mod 只有一個進入點：每個 frame 都會跑的 <code>Game.Update</code> Postfix。沒按鍵的 frame 在「有觸發嗎」就結束，成本幾乎為零。</p>
+<svg viewBox="0 0 660 780" role="img" aria-label="按鍵流程圖">
+  <defs>
+    <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="arr"/>
+    </marker>
+  </defs>
+
+  <rect x="70" y="10" width="360" height="46" rx="8" class="b-game"/>
+  <text x="250" y="38" text-anchor="middle" class="t">每個 frame：Game.Update 的 Postfix</text>
+
+  <rect x="70" y="82" width="360" height="46" rx="8" class="b-game"/>
+  <text x="250" y="110" text-anchor="middle" class="t">now = Time.unscaledTime</text>
+
+  <rect x="70" y="154" width="360" height="46" rx="8" class="b-pure"/>
+  <text x="250" y="174" text-anchor="middle" class="t">previousKey / nextKey.Update(</text>
+  <text x="250" y="191" text-anchor="middle" class="t">GetKeyDown, GetKey, now)</text>
+
+  <rect x="70" y="226" width="360" height="46" rx="8" class="b-dec"/>
+  <text x="250" y="254" text-anchor="middle" class="t">有觸發嗎？</text>
+  <line x1="430" y1="249" x2="500" y2="249" class="ln" marker-end="url(#ah2)"/>
+  <text x="465" y="241" text-anchor="middle" class="ts">否</text>
+  <rect x="502" y="232" width="130" height="34" rx="17" class="b-end"/>
+  <text x="567" y="254" text-anchor="middle" class="t">結束</text>
+
+  <rect x="70" y="298" width="360" height="46" rx="8" class="b-game"/>
+  <text x="250" y="326" text-anchor="middle" class="t">ItemCycler.Cycle(step, now)</text>
+
+  <rect x="70" y="370" width="360" height="46" rx="8" class="b-dec"/>
+  <text x="250" y="398" text-anchor="middle" class="t">SelectTool.Instance.selected 是 null？</text>
+  <line x1="430" y1="393" x2="500" y2="393" class="ln" marker-end="url(#ah2)"/>
+  <text x="465" y="385" text-anchor="middle" class="ts">是</text>
+  <rect x="502" y="376" width="130" height="34" rx="17" class="b-end"/>
+  <text x="567" y="398" text-anchor="middle" class="t">結束</text>
+
+  <rect x="70" y="442" width="360" height="46" rx="8" class="b-dec"/>
+  <text x="250" y="462" text-anchor="middle" class="t">selected == lastCycledItem</text>
+  <text x="250" y="479" text-anchor="middle" class="t">且 index 有效？</text>
+  <line x1="430" y1="465" x2="500" y2="465" class="ln" marker-end="url(#ah2)"/>
+  <text x="465" y="457" text-anchor="middle" class="ts">否</text>
+  <rect x="502" y="444" width="130" height="42" rx="8" class="b-game"/>
+  <text x="567" y="462" text-anchor="middle" class="t">RebuildList</text>
+  <text x="567" y="478" text-anchor="middle" class="ts">掃描場景（第 4 節）</text>
+  <polyline points="567,486 567,537 432,537" class="ln" marker-end="url(#ah2)"/>
+
+  <rect x="70" y="514" width="360" height="46" rx="8" class="b-pure"/>
+  <text x="250" y="534" text-anchor="middle" class="t">CycleMath.NextValidIndex(</text>
+  <text x="250" y="551" text-anchor="middle" class="t">current, step, count, isValid)</text>
+
+  <rect x="70" y="586" width="360" height="46" rx="8" class="b-dec"/>
+  <text x="250" y="614" text-anchor="middle" class="t">結果是 -1？</text>
+  <line x1="430" y1="609" x2="500" y2="609" class="ln" marker-end="url(#ah2)"/>
+  <text x="465" y="601" text-anchor="middle" class="ts">是</text>
+  <rect x="502" y="592" width="130" height="34" rx="17" class="b-end"/>
+  <text x="567" y="614" text-anchor="middle" class="t">Reset，結束</text>
+
+  <rect x="70" y="658" width="360" height="60" rx="8" class="b-game"/>
+  <text x="250" y="678" text-anchor="middle" class="t">SelectItem</text>
+  <text x="250" y="695" text-anchor="middle" class="ts">Select(item, skipSound: true)</text>
+  <text x="250" y="710" text-anchor="middle" class="ts">SetTargetPos(pos, 8f, playSound: false)</text>
+
+  <rect x="70" y="744" width="360" height="34" rx="8" class="b-dec"/>
+  <text x="250" y="766" text-anchor="middle" class="t">SoundThrottle.ShouldPlay(now)？</text>
+  <line x1="430" y1="761" x2="500" y2="761" class="ln" marker-end="url(#ah2)"/>
+  <text x="465" y="753" text-anchor="middle" class="ts">是</text>
+  <rect x="502" y="738" width="150" height="46" rx="8" class="b-snd"/>
+  <text x="577" y="758" text-anchor="middle" class="t" style="font-size:11px">KFMOD.PlayUISound</text>
+  <text x="577" y="774" text-anchor="middle" class="t" style="font-size:11px">("HUD_Click")</text>
+  <text x="262" y="738" class="ts">否：不播</text>
+
+  <!-- main downward arrows -->
+  <line x1="250" y1="56" x2="250" y2="80" class="ln" marker-end="url(#ah2)"/>
+  <line x1="250" y1="128" x2="250" y2="152" class="ln" marker-end="url(#ah2)"/>
+  <line x1="250" y1="200" x2="250" y2="224" class="ln" marker-end="url(#ah2)"/>
+  <line x1="250" y1="272" x2="250" y2="296" class="ln" marker-end="url(#ah2)"/>
+  <text x="262" y="289" class="ts">是</text>
+  <line x1="250" y1="344" x2="250" y2="368" class="ln" marker-end="url(#ah2)"/>
+  <line x1="250" y1="416" x2="250" y2="440" class="ln" marker-end="url(#ah2)"/>
+  <text x="262" y="433" class="ts">否</text>
+  <line x1="250" y1="488" x2="250" y2="512" class="ln" marker-end="url(#ah2)"/>
+  <text x="262" y="505" class="ts">是：沿用快取</text>
+  <line x1="250" y1="560" x2="250" y2="584" class="ln" marker-end="url(#ah2)"/>
+  <line x1="250" y1="632" x2="250" y2="656" class="ln" marker-end="url(#ah2)"/>
+  <text x="262" y="649" class="ts">否</text>
+  <line x1="250" y1="718" x2="250" y2="742" class="ln" marker-end="url(#ah2)"/>
+</svg>
+<p class="muted">長按邏輯全在 <code>KeyRepeater</code>，<code>ItemCycler</code> 不知道按鍵的存在，只管收到 step 就切換。</p>
+</section>
+
+<section>
+<h2>4. RebuildList 步驟</h2>
+<p>只有在「切換工作階段開始」時才會跑：玩家目前選取的物件不是 mod 上次選的那個，或索引失效。一般點擊物件完全不會觸發。</p>
+<ol>
+  <li><code>Reset()</code> 清空快取。</li>
+  <li>用 <code>ItemTypeIdentifier.Get</code> 取得所選物件的類型識別字串（第 6 節）。</li>
+  <li><code>worldId = selected.GetMyWorldId()</code>，只在同一顆小行星內循環。</li>
+  <li><code>Object.FindObjectsByType&lt;KSelectable&gt;(FindObjectsSortMode.None)</code> 掃描整個場景（這是最貴的一步）。</li>
+  <li>保留同時符合以下條件者：<code>IsValid</code>（Unity 的 <code>!= null</code>、<code>activeInHierarchy</code>、<code>IsSelectable</code>）、world 相同、類型相同。</li>
+  <li>用 <code>CycleMath.ComparePositions</code> 排序：由上到下，同高度再由左到右。</li>
+  <li><code>index = IndexOf(selected)</code>；若為 -1（例如液體、氣體格子）就清空清單，避免跳到不相干的項目。</li>
+</ol>
+</section>
+
+<section>
+<h2>5. 長按節奏</h2>
+<svg viewBox="0 0 760 170" role="img" aria-label="長按時間軸">
+  <line x1="30" y1="80" x2="740" y2="80" class="ln"/>
+  <circle cx="30" cy="80" r="6" class="dot"/>
+  <circle cx="190" cy="80" r="5" class="dot"/>
+  <circle cx="286" cy="80" r="5" class="dot"/>
+  <circle cx="368" cy="80" r="5" class="dot"/>
+  <circle cx="437" cy="80" r="5" class="dot"/>
+  <circle cx="496" cy="80" r="5" class="dot"/>
+  <circle cx="546" cy="80" r="5" class="dot"/>
+  <circle cx="589" cy="80" r="5" class="dot"/>
+  <circle cx="625" cy="80" r="5" class="dot"/>
+  <circle cx="657" cy="80" r="5" class="dot"/>
+  <circle cx="689" cy="80" r="5" class="dot"/>
+  <circle cx="721" cy="80" r="5" class="dot"/>
+  <text x="30" y="60" text-anchor="middle" class="t">0 s</text>
+  <text x="30" y="108" text-anchor="middle" class="ts">按下就觸發</text>
+  <text x="190" y="60" text-anchor="middle" class="t">0.5 s</text>
+  <text x="190" y="108" text-anchor="middle" class="ts">第一次重複</text>
+  <text x="238" y="74" text-anchor="middle" class="ts">+0.3</text>
+  <text x="327" y="74" text-anchor="middle" class="ts">+0.255</text>
+  <text x="640" y="60" text-anchor="middle" class="t">約 2 s 後固定每 0.1 s</text>
+  <text x="380" y="140" text-anchor="middle" class="ts">每次重複後間隔 x0.85（0.3, 0.255, 0.217 ...），下限 0.1 s，約 7 次重複後到達</text>
+  <text x="380" y="158" text-anchor="middle" class="ts">時間用 Time.unscaledTime，暫停或調整遊戲速度都不影響</text>
+</svg>
+<table>
+  <tr><th>項目</th><th>數值</th><th>常數</th></tr>
+  <tr><td>首次重複前的等待</td><td>0.5 秒（所以輕點一下不會跳兩次）</td><td><code>RepeatDelay</code></td></tr>
+  <tr><td>起始間隔</td><td>0.3 秒</td><td><code>StartInterval</code></td></tr>
+  <tr><td>每次縮短</td><td>x0.85</td><td><code>Acceleration</code></td></tr>
+  <tr><td>最短間隔</td><td>0.1 秒</td><td><code>MinInterval</code></td></tr>
+  <tr><td>音效最短間隔</td><td>KeyRepeater.MinInterval x 0.9 = 0.09 秒（每次切換剛好播一個，節流只是保險）</td><td><code>SoundThrottle.MinInterval</code></td></tr>
+</table>
+</section>
+
+<section>
+<h2>6. 物件類型識別</h2>
+<p><code>ItemTypeIdentifier.Get</code> 依序判斷，第一個符合就回傳：</p>
+<table>
+  <tr><th>順序</th><th>條件</th><th>回傳</th></tr>
+  <tr><td>1</td><td>有 <code>MinionIdentity</code></td><td><code>"duplicant"</code>（所有複製人，含 Bionic，一起循環）</td></tr>
+  <tr><td>2</td><td>有 <code>KPrefabID</code></td><td><code>PrefabTag</code> 字串：建築 ID、植物 ID、碎屑的元素、生物物種</td></tr>
+  <tr><td>3</td><td>以上皆無</td><td><code>"gameobject:" + 物件名稱</code></td></tr>
+</table>
+<p>施工中的建築，PrefabTag 是 <code>"&lt;ID&gt;UnderConstruction"</code>，所以會與已完成的建築分開循環。</p>
+<div class="note">v1.1 用的是 Building / CreatureBrain / KPrefabID 的 5 步判斷鏈，在 v1.2 重構時被這個更簡單的版本取代。植物（蘑菇）、掉落物（黏土）與多種建築已於 2026-11-05 遊戲內驗證；施工中建築尚待驗證。</div>
+</section>
+
+<section>
+<h2>7. 設計演進</h2>
+<div class="cols">
+  <div class="col">
+    <h3>v1.0 / v1.1</h3>
+    <ul>
+      <li>對 <code>SelectTool.Select</code> 掛 Postfix，每次點擊都掃描整個場景</li>
+      <li>mod 自己呼叫 Select 會再觸發自己，要靠 <code>_isSelecting</code> 遞迴防護</li>
+      <li>沒有 world 過濾，Spaced Out 可能切到別的小行星</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h3>v1.2</h3>
+    <ul>
+      <li>移除 Select 的 patch，只在按鍵時才延遲掃描</li>
+      <li>快取清單，重複按鍵 O(1)</li>
+      <li>以 <code>GetMyWorldId()</code> 過濾同一顆小行星</li>
+      <li>長按加速連續切換</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h3>v1.2 重構</h3>
+    <ul>
+      <li>拆出純邏輯（KeyRepeater、SoundThrottle、CycleMath）以便單元測試</li>
+      <li>音效修正：每次切換原本會響 3 次</li>
+      <li>類型識別簡化為 PrefabTag</li>
+    </ul>
+  </div>
+</div>
+<p><strong>為什麼每次切換有 3 個聲音：</strong>(1) <code>SelectTool.Select</code> 自己的 <code>Select_full</code>，只有滑鼠剛好停在可選取物件上才會播；(2) mod 自己的 <code>HUD_Click</code>；(3) <code>SetTargetPos</code> 的 <code>Click_Notification</code>。長按時聲音堆疊，放開後還會繼續響。現在 Select 與 SetTargetPos 都關掉聲音，只留一個 <code>HUD_Click</code>，每次切換剛好播一次。曾試過 0.15 秒節流，但音效節奏與切換對不上（部分切換無聲），所以改為 <code>SoundThrottle.MinInterval = KeyRepeater.MinInterval x 0.9</code>（0.09 秒），節流只是日後切換變快時的保險。迴歸測試：<code>HeldKey_EverySwitchPlaysOneSound</code>。</p>
+<div class="note"><strong>為什麼不用 <code>SelectTool.SelectAndFocus</code>：</strong>它會呼叫 <code>GameUtil.FocusCameraOnWorld</code>，進而執行 <code>CameraController.ActiveWorldStarWipe</code>（關閉 ManagementMenu、強制縮放到 10），而且每次呼叫都會新增一個「返回鏡頭」按鈕。每秒切換 10 次的情境完全不能用。</div>
+</section>
+
+<section>
+<h2>8. 建置與測試</h2>
+<ul>
+  <li>mod 目標框架 <code>net48</code>，遊戲 DLL 透過 MSBuild 屬性 <code>GameFolder</code> 參考（預設 Steam 路徑下的 <code>...\OxygenNotIncluded_Data\Managed</code>），<code>Private=false</code> 不複製到輸出。</li>
+  <li><strong>Debug 建置</strong>：<code>mod.yaml</code> 標題為 <code>Cycle Items Selection [DEV]</code>，並自動部署到 <code>%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\Local\CycleItemsSelection</code>。</li>
+  <li><strong>Release 建置</strong>：標題乾淨，用於上傳 Steam。</li>
+  <li><strong>單元測試</strong>：<code>dotnet test tests/CycleItemsSelection.Tests</code>（xunit、net48），直接編入 3 個純邏輯檔案，所以不需要安裝遊戲。</li>
+  <li><code>tests/</code> 底下放了空的 <code>Directory.Build.props</code> 與 <code>.targets</code>，避免繼承 mod 的遊戲參考與自動部署。</li>
+  <li>主專案 csproj 以 <code>DefaultItemExcludes</code> 排除 <code>tests/**</code>，測試程式碼不會編進 mod。</li>
+</ul>
+</section>
+
+<section>
+<h2>9. 只能手動在遊戲內測的項目</h2>
+<ul>
+  <li><strong>類型識別</strong>：植物、施工中建築、生物、碎屑是否如預期分組。</li>
+  <li><strong>World 過濾</strong>：Spaced Out 多小行星時不會跨星球切換。</li>
+  <li><strong>鏡頭</strong>：移動位置與縮放是否正確。</li>
+  <li><strong>實際音效</strong>：長按時只有節流後的單一聲音，放開後不再有殘留。</li>
+</ul>
+<p class="muted">純邏輯（長按計時、音效節流、索引與排序）已由 24 個單元測試涵蓋；重構版本已於 2026-11-05 遊戲內測試；施工中建築與仿生複製人的分類尚待驗證。</p>
+</section>
+
+<p class="muted" style="text-align:center">最後更新 2026-11-05</p>
+</div>
+</body>
+</html>

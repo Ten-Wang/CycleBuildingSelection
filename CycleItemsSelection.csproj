@@ -8,5 +8,7 @@
     <AssemblyVersion>1.1.0.0</AssemblyVersion>
     <LastWorkingBuild>744825</LastWorkingBuild>
     <Platforms>Vanilla;Mergedown</Platforms>
+    <!-- Unit tests live in their own project and must not be compiled into the mod -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

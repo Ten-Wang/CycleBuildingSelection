@@ -13,7 +13,7 @@ namespace CycleItemsSelection {
     /// Main plugin class, inherits from KMod.UserMod2
     /// This is the base class required by the ONI plugin system
     /// </summary>
-    public sealed class CycleItemsPatches : KMod.UserMod2 {
+    public sealed class CycleItemsMod : KMod.UserMod2 {
 
         /// <summary>
         /// Callback method when the plugin is loaded

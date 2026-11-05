@@ -37,3 +37,5 @@ packages/
 # Backup files
 *.bak
 *.orig
+# Claude Code local settings
+.claude/settings.local.json

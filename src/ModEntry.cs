@@ -1,7 +1,7 @@
 /*
  * Copyright: CycleItemsSelection Plugin
- * This file contains Harmony patches to modify the game's original behavior
- * Harmony is a library that allows runtime modification of game methods
+ * This file is the mod entry point and its only Harmony patch
+ * It only wires game events to the other classes; logic lives in ItemCycler and KeyRepeater
  */
 
 using HarmonyLib;    // Import Harmony library for game code patching
@@ -20,26 +20,31 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Patch class: Listen for game frame updates
-        /// Patches the "Update" method of the Game class for key input detection
+        /// Patch class: Listen for game frame updates to read the [ and ] keys
         /// This is the only patch: the item list is built on demand when a key is pressed,
         /// so the game's selection code does not need to be patched
         /// </summary>
         [HarmonyPatch(typeof(Game), "Update")]
         public static class Game_Update_Patch {
-            /// <summary>
-            /// Executes after each game frame update
-            /// Used to detect whether the player pressed [ or ] keys
-            /// </summary>
+            private static readonly KeyRepeater previousKey = new KeyRepeater();
+            private static readonly KeyRepeater nextKey = new KeyRepeater();
+
             static void Postfix() {
                 try {
-                    // Detect if left bracket [ key was pressed this frame
-                    if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket)) {
-                        ItemCycler.CyclePrevious();
+                    // Real time, unaffected by game speed or pause
+                    float now = Time.unscaledTime;
+
+                    // Update both every frame so each keeps its own hold timing
+                    bool previous = previousKey.Update(Input.GetKeyDown(KeyCode.LeftBracket),
+                        Input.GetKey(KeyCode.LeftBracket), now);
+                    bool next = nextKey.Update(Input.GetKeyDown(KeyCode.RightBracket),
+                        Input.GetKey(KeyCode.RightBracket), now);
+
+                    if (previous) {
+                        ItemCycler.CyclePrevious(now);
                     }
-                    // Detect if right bracket ] key was pressed this frame
-                    else if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket)) {
-                        ItemCycler.CycleNext();
+                    else if (next) {
+                        ItemCycler.CycleNext(now);
                     }
                 } catch (Exception e) {
                     Debug.LogWarning($"[CycleItemsSelection] Input patch error: {e}");

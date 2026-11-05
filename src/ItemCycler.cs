@@ -26,18 +26,23 @@ namespace CycleItemsSelection {
         // the cached list is still valid and can be reused
         private static KSelectable lastCycledItem = null;
 
+        // Keeps a held key from piling up selection sounds
+        private static readonly SoundThrottle soundThrottle = new SoundThrottle();
+
         /// <summary>
         /// Switch to the next item
         /// </summary>
-        public static void CycleNext() {
-            Cycle(1);
+        /// <param name="now">Real time in seconds, used to throttle the selection sound</param>
+        public static void CycleNext(float now) {
+            Cycle(1, now);
         }
 
         /// <summary>
         /// Switch to the previous item
         /// </summary>
-        public static void CyclePrevious() {
-            Cycle(-1);
+        /// <param name="now">Real time in seconds, used to throttle the selection sound</param>
+        public static void CyclePrevious(float now) {
+            Cycle(-1, now);
         }
 
         /// <summary>
@@ -53,7 +58,7 @@ namespace CycleItemsSelection {
         /// Move the selection by the given step (+1 next, -1 previous), skipping entries that
         /// were destroyed or became invalid since the list was built
         /// </summary>
-        private static void Cycle(int step) {
+        private static void Cycle(int step, float now) {
             // Guard against null SelectTool during scene transitions
             var selectTool = SelectTool.Instance;
             if (selectTool == null) return;
@@ -75,7 +80,7 @@ namespace CycleItemsSelection {
             }
 
             currentIndex = next;
-            SelectItem(selectTool, currentItemList[next]);
+            SelectItem(selectTool, currentItemList[next], now);
         }
 
         /// <summary>
@@ -133,14 +138,14 @@ namespace CycleItemsSelection {
         }
 
         /// <summary>
-        /// Select the item, move the camera to it, and play exactly one sound
+        /// Select the item, move the camera to it, and play at most one throttled sound
         /// The game's own sounds are turned off on purpose: SelectTool.Select only plays one
-        /// when the mouse is hovering selectable objects, and SetTargetPos plays another, so
-        /// each switch used to play up to three sounds
+        /// when the mouse is hovering selectable objects, and SetTargetPos plays another, so a
+        /// held key used to stack up to three sounds per switch
         /// SelectTool.SelectAndFocus is not used: it runs a world-switch wipe, closes management
         /// menus, forces the zoom and adds a "return camera" button on every call
         /// </summary>
-        private static void SelectItem(SelectTool selectTool, KSelectable item) {
+        private static void SelectItem(SelectTool selectTool, KSelectable item, float now) {
             // Remember this item so the next press knows the cached list is still valid
             lastCycledItem = item;
             selectTool.Select(item, true);
@@ -151,14 +156,15 @@ namespace CycleItemsSelection {
                 cameraController.SetTargetPos(item.transform.GetPosition(), 8f, false);
             }
 
-            // Attempt to play selection sound effect
-            try {
-                var sound = GlobalAssets.GetSound("HUD_Click");
-                if (sound != null) {
-                    KFMOD.PlayUISound(sound);
+            if (soundThrottle.ShouldPlay(now)) {
+                try {
+                    var sound = GlobalAssets.GetSound("HUD_Click");
+                    if (sound != null) {
+                        KFMOD.PlayUISound(sound);
+                    }
+                } catch {
+                    // If sound effect playback fails, ignore the error (avoid affecting main functionality due to sound issues)
                 }
-            } catch {
-                // If sound effect playback fails, ignore the error (avoid affecting main functionality due to sound issues)
             }
         }
     }

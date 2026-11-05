@@ -58,9 +58,11 @@ namespace CycleItemsSelection {
             // Remove any invalid entries that may have slipped through (destroyed objects)
             currentItemList.RemoveAll(item => item == null || !item.gameObject.activeInHierarchy);
 
-            // Sort in-place to avoid allocating extra intermediate collections
-            var comparer = new PositionComparer();
-            currentItemList.Sort((a, b) => comparer.Compare(a.transform.position, b.transform.position));
+            // Sort in-place: top to bottom, then left to right
+            currentItemList.Sort((a, b) => {
+                Vector3 pa = a.transform.position, pb = b.transform.position;
+                return CycleMath.ComparePositions(pa.x, pa.y, pb.x, pb.y);
+            });
 
             // Find the position of the currently selected item in the new list
             currentIndex = currentItemList.IndexOf(selectedItem);
@@ -205,32 +207,6 @@ namespace CycleItemsSelection {
                 }
             } catch {
                 // If sound effect playback fails, ignore the error (avoid affecting main functionality due to sound issues)
-            }
-        }
-
-        /// <summary>
-        /// Private inner class: Position comparer
-        /// Used for sorting buildings by position
-        /// Implements IComparer<Vector3> interface
-        /// </summary>
-        private class PositionComparer : IComparer<Vector3> {
-            /// <summary>
-            /// Method for comparing two positions
-            /// Sorting rules: first by Y coordinate (top to bottom), then by X coordinate (left to right)
-            /// </summary>
-            /// <param name="a">First position</param>
-            /// <param name="b">Second position</param>
-            /// <returns>Comparison result: negative means a < b, positive means a > b, 0 means equal</returns>
-            public int Compare(Vector3 a, Vector3 b) {
-                // First compare Y coordinate (height)
-                // Note: b.y.CompareTo(a.y) is reverse comparison, implementing top to bottom sorting
-                int yCompare = b.y.CompareTo(a.y);
-                
-                // If Y coordinates are different, return Y coordinate comparison result
-                if (yCompare != 0) return yCompare;
-                
-                // If Y coordinates are the same, compare X coordinate (left to right)
-                return a.x.CompareTo(b.x);
             }
         }
     }

@@ -14,15 +14,8 @@ namespace CycleItemsSelection {
     /// This is the base class required by the ONI plugin system
     /// </summary>
     public sealed class CycleItemsMod : KMod.UserMod2 {
-
-        /// <summary>
-        /// Callback method when the plugin is loaded
-        /// This method is automatically called when the game loads the plugin
-        /// </summary>
-        /// <param name="harmony">Harmony instance for applying patches</param>
         public override void OnLoad(Harmony harmony) {
-            base.OnLoad(harmony);  // Call the parent class's load method
-            // Output successful load message to game log for debugging
+            base.OnLoad(harmony);
             Debug.Log("[CycleItemsSelection] Mod loaded successfully!");
         }
 

@@ -8,7 +8,7 @@ using HarmonyLib;    // Import Harmony library for game code patching
 using System;        // For Exception type
 using UnityEngine;   // Import Unity engine library for input detection and debugging
 
-namespace PeterHan.CycleItemsSelection {
+namespace CycleItemsSelection {
     /// <summary>
     /// Main plugin class, inherits from KMod.UserMod2
     /// This is the base class required by the ONI plugin system

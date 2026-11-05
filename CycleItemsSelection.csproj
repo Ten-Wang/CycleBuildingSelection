@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyTitle>Cycle Items Selection</AssemblyTitle>
     <FileVersion>1.1.0.0</FileVersion>
-    <RootNamespace>PeterHan.CycleItemsSelection</RootNamespace>
+    <RootNamespace>CycleItemsSelection</RootNamespace>
     <Description>Allows cycling through similar items using [ and ] keys.</Description>
     <AssemblyVersion>1.1.0.0</AssemblyVersion>
     <LastWorkingBuild>744825</LastWorkingBuild>

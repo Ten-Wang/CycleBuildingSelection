@@ -6,7 +6,7 @@
 using System.Collections.Generic;  // For List<T> collection type
 using UnityEngine;                 // For Unity related functionality (Object, Vector3, etc.)
 
-namespace PeterHan.CycleItemsSelection {
+namespace CycleItemsSelection {
     /// <summary>
     /// Item Cycle Manager - Responsible for managing cyclic selection of items of the same type
     /// Uses static class to indicate this is a utility class that doesn't need instantiation

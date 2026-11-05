@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CycleItemsSelection — ONI Mod</title>
+<meta name="description" content="缺氧 (Oxygen Not Included) 模組：用 [ 和 ] 鍵循環切換同類型物品。Cycle through items of the same type with [ and ] keys.">
+<style>
+:root {
+  --bg: #f4f8f9;
+  --surface: #ffffff;
+  --text: #17262b;
+  --muted: #536b72;
+  --border: #d3e1e5;
+  --accent: #0f8a8a;
+  --accent-text: #ffffff;
+  --key-bg: #eef4f6;
+  --key-shadow: #b9cbd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1a1f;
+    --surface: #14262d;
+    --text: #e3eef1;
+    --muted: #93adb5;
+    --border: #25404a;
+    --accent: #3fc1bd;
+    --accent-text: #08201f;
+    --key-bg: #1c3640;
+    --key-shadow: #08141a;
+  }
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  line-height: 1.65;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--accent); }
+header.hero { padding: 48px 0 24px; text-align: center; }
+h1 { font-size: clamp(1.7rem, 6vw, 2.5rem); margin: 0 0 4px; line-height: 1.2; }
+.sub { color: var(--muted); font-size: 1.05rem; margin: 0; }
+.tag { margin: 16px 0 0; font-size: 1.15rem; }
+.en { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+.hero img.preview {
+  display: block; width: 100%; max-width: 420px; height: auto; margin: 24px auto 0;
+  border-radius: 10px; border: 1px solid var(--border);
+}
+.btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+.btn {
+  display: inline-block; padding: 10px 22px; border-radius: 8px; font-weight: 600;
+  text-decoration: none; border: 2px solid var(--accent);
+}
+.btn.primary { background: var(--accent); color: var(--accent-text); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.btn:hover { opacity: .85; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 16px 0 8px; }
+.stats a { display: inline-block; line-height: 0; }
+.stats img { height: 28px; max-width: 100%; }
+.note { text-align: center; color: var(--muted); font-size: .8rem; margin: 0; }
+section { padding: 28px 0 4px; }
+h2 { font-size: 1.4rem; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+h2 small { color: var(--muted); font-weight: 400; font-size: .85rem; margin-left: 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card h3 { margin: 0 0 4px; font-size: 1.02rem; }
+.card p { margin: 0; }
+kbd {
+  display: inline-block; min-width: 2.2em; padding: 2px 10px; text-align: center;
+  font: 600 1.1rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  background: var(--key-bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; box-shadow: 0 3px 0 var(--key-shadow);
+}
+ol.steps { padding-left: 1.3em; margin: 0; }
+ol.steps li { margin-bottom: 10px; }
+ul.plain { padding-left: 1.2em; margin: 0; }
+ul.plain li { margin-bottom: 8px; }
+.links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.links li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+code { background: var(--key-bg); padding: 1px 6px; border-radius: 4px; font-size: .88em; word-break: break-all; }
+footer { margin-top: 40px; padding: 20px 0 36px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: .85rem; }
+footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>CycleItemsSelection</h1>
+  <p class="sub">相同物品切換選擇 &middot; Oxygen Not Included Mod</p>
+  <p class="tag">使用 <kbd>[</kbd> 和 <kbd>]</kbd> 鍵輕鬆循環切換同類型的物品。無需再費力搜尋，只需切換並使用！</p>
+  <p class="en">Easily cycle through items of the same type using the <code>[</code> and <code>]</code> keys. No more searching, just toggle and use it!</p>
+  <img class="preview" src="preview.png" alt="CycleItemsSelection 預覽圖 / mod preview screenshot" width="800">
+  <div class="btns">
+    <a class="btn primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557">在 Steam 訂閱 / Subscribe on Steam</a>
+    <a class="btn secondary" href="https://github.com/Ten-Wang/CycleBuildingSelection">GitHub</a>
+  </div>
+</header>
+
+<div class="stats" aria-label="Steam Workshop live stats">
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557"><img height="28" alt="Steam 訂閱人數 Subscribers" src="https://img.shields.io/steam/subscriptions/3530422557?label=訂閱%20Subscribers&style=for-the-badge"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557"><img height="28" alt="Steam 收藏數 Favorites" src="https://img.shields.io/steam/favorites/3530422557?label=收藏%20Favorites&style=for-the-badge"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557"><img height="28" alt="Steam 瀏覽次數 Views" src="https://img.shields.io/steam/views/3530422557?label=瀏覽%20Views&style=for-the-badge"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557"><img height="28" alt="Steam 最後更新 Last updated" src="https://img.shields.io/steam/update-date/3530422557?label=最後更新%20Updated&style=for-the-badge"></a>
+</div>
+<p class="note">即時數據來自 Steam Workshop &middot; Live numbers from Steam Workshop &middot; v1.2.0 (2026-11-05)</p>
+
+<section>
+  <h2>功能 <small>Features</small></h2>
+  <div class="cards">
+    <div class="card"><h3>任何物件都能切換</h3><p>建築、植物、動物、複製人、散落物……選取後即可切換同類型物件，鏡頭自動移過去。</p><p class="en">Buildings, plants, critters, duplicants, debris and more. The camera follows.</p></div>
+    <div class="card"><h3>由上到下，再由左到右</h3><p>依位置排序，到尾端會自動繞回開頭。</p><p class="en">Ordered top to bottom, then left to right, wrapping around.</p></div>
+    <div class="card"><h3>長按連續切換</h3><p>按住 <kbd>[</kbd> / <kbd>]</kbd> 0.5 秒後開始連續切換，並逐漸加速，最快每 0.1 秒一個。</p><p class="en">Hold to auto-cycle after 0.5 s, accelerating to one item per 0.1 s.</p></div>
+    <div class="card"><h3>太空版只在當前星球</h3><p>Spaced Out! 中只會在目前所在的小行星內切換。</p><p class="en">In Spaced Out!, cycling stays within the current asteroid.</p></div>
+    <div class="card"><h3>施工中與完成品分開</h3><p>施工地點與已完成的建築各自循環；所有複製人則一起循環。</p><p class="en">Construction sites cycle apart from finished buildings; all duplicants cycle together.</p></div>
+    <div class="card"><h3>輕量、無相依</h3><p>一般點擊完全不處理，只在按鍵時運作，不需要 PLib。</p><p class="en">Does nothing on normal clicks, only reacts to key presses. No dependencies (no PLib).</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>使用方式 <small>How to use</small></h2>
+  <ol class="steps">
+    <li>選取任何一個物件。<br><span class="en">Select any object.</span></li>
+    <li>按 <kbd>]</kbd> 跳到下一個同類型物件，按 <kbd>[</kbd> 回到上一個。<br><span class="en">Press <code>]</code> for the next object of the same type, <code>[</code> for the previous.</span></li>
+    <li>按住不放即可連續切換。<br><span class="en">Hold the key to keep cycling.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2>相容性 <small>Compatibility</small></h2>
+  <ul class="plain">
+    <li>支援本體與 Spaced Out!（含各 DLC）。<br><span class="en">Supports Base Game and Spaced Out! (and DLC packs).</span></li>
+    <li>需要遊戲版本 U59-744825 或更新。<br><span class="en">Requires game build U59-744825 or newer.</span></li>
+    <li>目前版本 v1.2.0（2026-11-05）。<br><span class="en">Current version v1.2.0 (2026-11-05).</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>連結 <small>Links</small></h2>
+  <ul class="links">
+    <li><a href="https://github.com/Ten-Wang/CycleBuildingSelection/blob/master/CHANGELOG.md">更新紀錄 Changelog</a></li>
+    <li><a href="architecture.html">架構圖 Architecture</a></li>
+    <li><a href="https://github.com/Ten-Wang/CycleBuildingSelection/issues">回報問題 Bug reports</a><br>請在 Steam 留言或 GitHub Issues 附上 <code>%USERPROFILE%\AppData\LocalLow\Klei\Oxygen Not Included\Player.log</code><br><span class="en">Please attach Player.log (path above) on the Steam page comments or GitHub issues.</span></li>
+  </ul>
+</section>
+
+<footer>
+  <p>Oxygen Not Included is a trademark of Klei Entertainment. This is a fan-made mod.</p>
+</footer>
+
+</div>
+</body>
+</html>

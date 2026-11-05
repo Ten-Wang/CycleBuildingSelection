@@ -1,5 +1,7 @@
 # Cycle Items Selection
 
+[![Subscribers](https://img.shields.io/steam/subscriptions/3530422557?label=Subscribers)](https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557) [![Favorites](https://img.shields.io/steam/favorites/3530422557?label=Favorites)](https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557) [![Updated](https://img.shields.io/steam/update-date/3530422557?label=Updated)](https://steamcommunity.com/sharedfiles/filedetails/?id=3530422557)
+
 **缺氧（Oxygen Not Included）物品循環選擇外掛**
 
 *中文 | [English](README_EN.md)*
